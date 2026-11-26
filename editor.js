@@ -68,7 +68,7 @@ async function loadSource(id, o = {}) {
   if (!E.P || job !== E.loadJob) return false;
   E.dur = isFinite(v.duration) && v.duration > 0 ? v.duration : s.duration || 0;
   if (!s.duration) s.duration = E.dur;
-  $('#player').style.setProperty('--ar', String((v.videoWidth || s.width || 16) / (v.videoHeight || s.height || 9)));
+  applyPlayerTurn();
   $('#tc-dur').textContent = `/ ${fmtTime(E.dur, false)}`;
   if (!o.playing) {
     try { v.muted = true; await v.play(); v.pause(); } catch (e) { /* Low Power Mode etc.: frames still appear after the first tap */ } finally { v.muted = false; }
@@ -435,6 +435,33 @@ async function addVideosFlow() {
   toast(added.length === 1 ? `Video ${n} added as step ${k}. Split it where each step begins.` : `${added.length} videos added, each as one step. Split them where each step begins.`, '', 4200);
 }
 
+/* ---------- turning a video recorded upside down or sideways (90° per tap) ---------- */
+function applyPlayerTurn() {
+  const s = activeSrc();
+  const v = vid();
+  const p = $('#player');
+  const turn = turnOf(s);
+  const t = turnedSize(v.videoWidth || (s && s.width) || 16, v.videoHeight || (s && s.height) || 9, turn);
+  p.style.setProperty('--ar', String(t.w / t.h));
+  p.classList.toggle('turned', !!turn);
+  v.style.setProperty('--rot', `${turn * 90}deg`);
+  // a sideways video: the element is laid out with width and height swapped, then turned into place
+  v.style.width = turn % 2 ? `${p.clientHeight}px` : '';
+  v.style.height = turn % 2 ? `${p.clientWidth}px` : '';
+}
+function turnVideo(s) {
+  s = s || activeSrc();
+  if (!s || !E.P) return;
+  Play.stop();
+  s.turn = (turnOf(s) + 1) % 4;
+  s.thumbs = [];
+  if (s.id === E.src) { E.thumbs = []; TL.renderThumbs(); applyPlayerTurn(); requestAnimationFrame(applyPlayerTurn); }
+  changed();
+  buildAllThumbs();
+  const pics = E.P.steps.filter((x) => x.src === s.id).reduce((a, x) => a + x.pictures.length, 0);
+  toast(`Video ${srcNo(s.id)} turned to ${s.turn * 90}°.` + (pics ? ' Pictures taken before stay as they were taken.' : ''), '', 3500);
+}
+
 function openSourceSheet(s) {
   const P = E.P;
   const mine = P.steps.filter((x) => x.src === s.id);
@@ -454,6 +481,7 @@ function openSourceSheet(s) {
     h('p', { class: 'dlg-msg' }, s.name),
     h('p', { class: 'dlg-msg mono' }, `${fmtDur(s.duration)} · ${s.width} × ${s.height} · ${fmtBytes(s.size)}`),
     h('p', { class: 'dlg-msg' }, mine.length ? `Used by ${mine.length === 1 ? 'step' : 'steps'} ${nums.join(', ')}.` : 'No step uses this video yet.'),
+    h('button', { class: 'btn', type: 'button', onClick: () => turnVideo(s) }, icon('turn'), 'Turn 90° clockwise'),
     save, remove,
     h('button', { class: 'btn ghost', type: 'button', onClick: () => m.close() }, 'Close')));
 }
@@ -695,7 +723,7 @@ async function capturePicture() {
   let w;
   let hh;
   try {
-    const c = frameCanvas(v, 1920);
+    const c = frameCanvas(v, 1920, turnOf(activeSrc()));
     w = c.width; hh = c.height;
     blob = await canvasToBlob(c, 'image/jpeg', 0.92);
     freeCanvas(c);
@@ -788,7 +816,7 @@ async function buildAllThumbs() {
           if (i === 0) strip.classList.remove('loading');
           TL.renderThumbs();
         }
-      }, () => job !== E.thumbJob);
+      }, () => job !== E.thumbJob, turnOf(s));
       finished = !!out;
     } catch (e) { /* the preview strip is optional */ }
     if (job !== E.thumbJob || E.P !== P) return;

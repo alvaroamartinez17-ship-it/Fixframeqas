@@ -2,13 +2,18 @@
 <!--
   FIXFRAME — the page of the app.
   This file holds the screens (start screen, editor, export screen …) as HTML. Texts between the tags can be changed
-  directly, for example  <h1>…</h1>  or  <button …>Scan QR code</button>. Keep the parts with id="…" and class="…":
+  directly, for example  <h1>…</h1>  or  <button …>Open an edit file</button>. Keep the parts with id="…" and class="…":
   the code finds the screens by them. The look is in style.css, the behaviour in the .js files next to it.
   Read CODE-GUIDE.md first.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Security rule for the browser (Content Security Policy): this page may only load files from its own web address,
+     and may not send anything anywhere else. blob: and data: are pictures, videos and files made inside this device.
+     See SECURITY.md. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fixframe Repair Guides</title>
 <meta name="description" content="Turn a repair video into a step-by-step guide. Videos are processed locally in the browser.">
@@ -53,7 +58,6 @@
       </section>
       <button class="btn primary big" id="btn-new" data-icon="plus">New guide from video</button>
       <button class="btn wide" id="btn-open-edit" data-icon="editfile">Open an edit file</button>
-      <button class="btn wide" id="btn-scan-qr" data-icon="qr">Scan QR code</button>
       <p class="drop-hint">Or drop video files or an edit file anywhere on this window.</p>
       </div>
       <div class="home-list">
@@ -79,6 +83,8 @@
         <video id="vid" playsinline webkit-playsinline preload="auto"></video>
         <div class="player-tag" id="player-tag" hidden></div>
         <div class="player-speed" id="player-speed" hidden></div>
+        <button class="player-turn" id="btn-turn" type="button" data-icon="turn" aria-label="Turn the video 90° clockwise" title="Turn the video 90°"></button>
+        <button class="player-vr" id="btn-vr" type="button" data-icon="vr" aria-label="Watch this guide in VR" title="Watch this guide in VR">VR</button>
       </div>
       <div class="tl" id="tl">
         <div class="tl-scroll" id="tl-scroll">
@@ -187,7 +193,7 @@
   </div>
   <div class="ex-progress" id="ex-progress" hidden>
     <!-- The waiting animation while a video renders (chainsaw, car, bike, coffee machine). -->
-    <svg class="ex-loader" id="ex-loader" aria-hidden="true" focusable="false" viewBox="0 0 120 90" fill="none" stroke="#F2EDE8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><style>.ldr-fxo{stroke:#E75B12}.ldr-fxf{fill:#E75B12;stroke:none}.ldr-fxl{fill:#F2EDE8;stroke:none}.ldr-cm{animation:ldr-cm 3s infinite}@keyframes ldr-cm{8%,88%{transform:none}58%,66%{transform:translateY(19px)}}.ldr-cc{stroke-dasharray:2 3;animation:ldr-cc .3s linear infinite}@keyframes ldr-cc{to{stroke-dashoffset:-10}}.ldr-cp{transform-origin:92px 72px;animation:ldr-cp 3s infinite}@keyframes ldr-cp{58%{transform:none}72%,86%{transform:translate(4px,8px) rotate(10deg);opacity:1}92%{transform:translate(4px,8px) rotate(10deg);opacity:0}93%{transform:none;opacity:0}}.ldr-px{animation:ldr-px 3s infinite}@keyframes ldr-px{26%{transform:none;animation-timing-function:cubic-bezier(.6,0,1,.5)}62%{transform:translateX(125px)}62.01%{transform:translateX(-125px);animation-timing-function:ease-out}}.ldr-pw{animation:ldr-pw 3s infinite}@keyframes ldr-pw{26%{transform:none;animation-timing-function:cubic-bezier(.6,0,1,.5)}62%{transform:rotate(3turn)}62.01%{transform:none;animation-timing-function:ease-out}to{transform:rotate(2turn)}}.ldr-ph{animation:ldr-ph 3s infinite}@keyframes ldr-ph{0%,5%,9%{opacity:0}7%,12%{opacity:1}}.ldr-pl{opacity:0;animation:ldr-pl 3s infinite}@keyframes ldr-pl{32%,62%{opacity:0}42%,58%{opacity:1}68%,80%{opacity:.7}}.ldr-bx{animation:ldr-bx 3s linear infinite}@keyframes ldr-bx{0%{transform:translateX(-55px)}to{transform:translateX(128px)}}.ldr-by{animation:ldr-by 3s linear infinite}@keyframes ldr-by{49%{transform:none;animation-timing-function:cubic-bezier(.3,-.3,.85,.6)}73%{transform:translateY(29.8px)}to{transform:translateY(43.8px)}}.ldr-bw{stroke-width:2.4;stroke-linecap:butt;stroke-dasharray:1.9 1.87;animation:ldr-bw .3s linear infinite}@keyframes ldr-bw{to{stroke-dashoffset:-7.54}}.ldr-br{transform-origin:0 -15px;animation:ldr-br 3s ease-in-out infinite}@keyframes ldr-br{0%,49%{transform:rotate(0) scaleX(1) skewY(0)}60%{transform:rotate(-12deg) scaleX(.66) skewY(-10deg)}70%{transform:rotate(10deg) scaleX(.95) skewY(0)}74%,to{transform:rotate(15.6deg) scaleX(1) skewY(0)}}.ldr-ks{transform-origin:0 40px;animation:ldr-ks 3s infinite}@keyframes ldr-ks{0%,8%{transform:scaleY(0)}14%,60%{transform:none;opacity:1}64%,to{transform:none;opacity:0}}.ldr-kf{transform-origin:0 73px;animation:ldr-kf 3s linear infinite}@keyframes ldr-kf{0%,14%{transform:scaleY(0)}60%,90%{transform:none;opacity:1}97%,to{transform:none;opacity:0}}.ldr-kb{transform-origin:39px 0;animation:ldr-kb 3s linear infinite}@keyframes ldr-kb{0%,8%{transform:scaleX(0)}60%,90%{transform:none;opacity:1}97%,to{transform:none;opacity:0}}.ldr-s{opacity:0;animation:ldr-s 12s steps(1) infinite}.ldr-s2{animation-delay:3s}.ldr-s3{animation-delay:6s}.ldr-s4{animation-delay:9s}@keyframes ldr-s{0%{opacity:1}25%,to{opacity:0}}@media(prefers-reduced-motion:reduce){.ex-loader *{animation:none!important}.ldr-s1{opacity:1}}</style><g class="ldr-s ldr-s1"><path d="M6 80H114M22 72v8M62 72v8"/><rect x="10" y="61" width="68" height="11" rx="3"/><rect class="ldr-cp" x="80" y="61" width="24" height="11" rx="3"/><g class="ldr-cm"><g transform="translate(49 40) rotate(28) scale(.9)"><path d="M-26-5h-10v13h10M-21-9c0-9 4-11 9-11h3c5 0 6 4 6 11"/><rect class="ldr-fxf" x="-26" y="-9" width="27" height="18" rx="4"/><rect class="ldr-cc ldr-fxo" fill="#F2EDE8" stroke-width="1.6" x="1" y="-4.5" width="40" height="9" rx="4.5"/></g></g></g><g class="ldr-s ldr-s2"><path d="M6 80H114"/><g class="ldr-px"><g transform="translate(19 20)"><path class="ldr-pl" d="M-6 38h-14M-10 45h-18M-6 51h-10"/><path class="ldr-fxf" d="M3 53V46Q3 42 8 40Q20 29 32 29h4Q44 29 51 39L76 43Q82 44 82 50V53z"/><path class="ldr-fxl" d="M17 38Q24 32 32 32h3Q41 32 46 38z"/><path class="ldr-ph" d="M82 47h-4"/><g transform="translate(18 53)"><circle class="ldr-fxl" r="7.5"/><path class="ldr-pw ldr-fxo" stroke-width="2" d="M-5 0H5M0-5V5"/></g><g transform="translate(65 53)"><circle class="ldr-fxl" r="7.5"/><path class="ldr-pw ldr-fxo" stroke-width="2" d="M-5 0H5M0-5V5"/></g></g></g></g><g class="ldr-s ldr-s3"><path d="M50 90Q58 64 70 66L120 80M0 45H41M9 46V90M33 46V90"/><g transform="translate(20 44)"><g class="ldr-bx"><g class="ldr-by"><g class="ldr-br"><circle cx="-17" cy="-10" r="7.4"/><circle cx="17" cy="-10" r="7.4"/><circle class="ldr-bw" cx="-17" cy="-10" r="9.6"/><circle class="ldr-bw" cx="17" cy="-10" r="9.6"/><path stroke-width="2" d="M-14-24l8-1M-9-24v3M4-34h7"/><path stroke-width="3.6" d="M7-33L17-10"/><path class="ldr-fxo" d="M-17-10L-3-9L9-26L8-29L-9-21L-3-9M-17-10L-8-19"/><path stroke-width="3" d="M-6-17L2-18"/></g></g></g></g></g><g class="ldr-s ldr-s4"><rect x="28" y="8" width="64" height="74" rx="6"/><rect x="36" y="15" width="30" height="10" rx="2" stroke-width="2"/><rect class="ldr-kb ldr-fxf" x="39" y="18" width="24" height="4"/><circle class="ldr-fxl" cx="75" cy="20" r="2.5"/><circle class="ldr-fxf" cx="83" cy="20" r="2.5"/><rect x="36" y="32" width="48" height="42" rx="3" stroke-width="2"/><rect class="ldr-fxl" x="53" y="32" width="14" height="8" rx="2"/><path class="ldr-ks ldr-fxo" d="M60 40V71"/><path class="ldr-kf ldr-fxf" d="M51.5 57h17l-1.5 12q-.5 3-3 3h-8q-2.5 0-3-3z"/><path d="M50 55h20l-2 14q-.5 4-4 4h-8q-3.5 0-4-4zM69.5 58q6 0 5.5 5q-.5 4-6.5 4"/></g></svg>
+    <svg class="ex-loader" id="ex-loader" aria-hidden="true" focusable="false" viewBox="0 0 120 90" fill="none" stroke="#F2EDE8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g class="ldr-s ldr-s1"><path d="M6 80H114M22 72v8M62 72v8"/><rect x="10" y="61" width="68" height="11" rx="3"/><rect class="ldr-cp" x="80" y="61" width="24" height="11" rx="3"/><g class="ldr-cm"><g transform="translate(49 40) rotate(28) scale(.9)"><path d="M-26-5h-10v13h10M-21-9c0-9 4-11 9-11h3c5 0 6 4 6 11"/><rect class="ldr-fxf" x="-26" y="-9" width="27" height="18" rx="4"/><rect class="ldr-cc ldr-fxo" fill="#F2EDE8" stroke-width="1.6" x="1" y="-4.5" width="40" height="9" rx="4.5"/></g></g></g><g class="ldr-s ldr-s2"><path d="M6 80H114"/><g class="ldr-px"><g transform="translate(19 20)"><path class="ldr-pl" d="M-6 38h-14M-10 45h-18M-6 51h-10"/><path class="ldr-fxf" d="M3 53V46Q3 42 8 40Q20 29 32 29h4Q44 29 51 39L76 43Q82 44 82 50V53z"/><path class="ldr-fxl" d="M17 38Q24 32 32 32h3Q41 32 46 38z"/><path class="ldr-ph" d="M82 47h-4"/><g transform="translate(18 53)"><circle class="ldr-fxl" r="7.5"/><path class="ldr-pw ldr-fxo" stroke-width="2" d="M-5 0H5M0-5V5"/></g><g transform="translate(65 53)"><circle class="ldr-fxl" r="7.5"/><path class="ldr-pw ldr-fxo" stroke-width="2" d="M-5 0H5M0-5V5"/></g></g></g></g><g class="ldr-s ldr-s3"><path d="M50 90Q58 64 70 66L120 80M0 45H41M9 46V90M33 46V90"/><g transform="translate(20 44)"><g class="ldr-bx"><g class="ldr-by"><g class="ldr-br"><circle cx="-17" cy="-10" r="7.4"/><circle cx="17" cy="-10" r="7.4"/><circle class="ldr-bw" cx="-17" cy="-10" r="9.6"/><circle class="ldr-bw" cx="17" cy="-10" r="9.6"/><path stroke-width="2" d="M-14-24l8-1M-9-24v3M4-34h7"/><path stroke-width="3.6" d="M7-33L17-10"/><path class="ldr-fxo" d="M-17-10L-3-9L9-26L8-29L-9-21L-3-9M-17-10L-8-19"/><path stroke-width="3" d="M-6-17L2-18"/></g></g></g></g></g><g class="ldr-s ldr-s4"><rect x="28" y="8" width="64" height="74" rx="6"/><rect x="36" y="15" width="30" height="10" rx="2" stroke-width="2"/><rect class="ldr-kb ldr-fxf" x="39" y="18" width="24" height="4"/><circle class="ldr-fxl" cx="75" cy="20" r="2.5"/><circle class="ldr-fxf" cx="83" cy="20" r="2.5"/><rect x="36" y="32" width="48" height="42" rx="3" stroke-width="2"/><rect class="ldr-fxl" x="53" y="32" width="14" height="8" rx="2"/><path class="ldr-ks ldr-fxo" d="M60 40V71"/><path class="ldr-kf ldr-fxf" d="M51.5 57h17l-1.5 12q-.5 3-3 3h-8q-2.5 0-3-3z"/><path d="M50 55h20l-2 14q-.5 4-4 4h-8q-3.5 0-4-4zM69.5 58q6 0 5.5 5q-.5 4-6.5 4"/></g></svg>
     <div class="ex-prog-title" id="ex-prog-title">Rendering…</div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="ex-bar-wrap"><i id="ex-bar"></i></div>
     <div class="ex-prog-sub" id="ex-prog-sub"></div>
@@ -230,7 +236,7 @@
 <script src="export-look.js"></script>
 <script src="video-render.js"></script>
 <script src="mp4-writer.js"></script>
-<script src="fixsound-core.js"></script>
+<script src="mp4-sound-track.js"></script>
 <script src="sound-export.js"></script>
 <script src="recorder-fallback.js"></script>
 <script src="document-data.js"></script>
@@ -238,7 +244,6 @@
 <script src="pdf-font-metrics.js"></script>
 <script src="word-export.js"></script>
 <script src="edit-file.js"></script>
-<script src="qr-engine.js"></script>
 <script src="start-screen.js"></script>
 <script src="editor.js"></script>
 <script src="timeline.js"></script>
@@ -247,9 +252,7 @@
 <script src="updates.js"></script>
 <script src="sample-guide.js"></script>
 <script src="hand-over.js"></script>
-<script src="codes.js"></script>
-<script src="qr-transfer.js"></script>
-<script src="invitation.js"></script>
+<script src="vr-mode.js"></script>
 <script src="start.js"></script>
 </body>
 </html>

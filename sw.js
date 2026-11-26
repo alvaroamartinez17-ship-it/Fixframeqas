@@ -1,15 +1,15 @@
 /* Fixframe service worker: keeps the app available offline and installs updates only when asked. It never contacts other sites.
    VERSION must be the same as APP_VERSION in settings.js. Raise both with every change you publish:
    only a changed sw.js tells phones and laptops that there is something new. */
-const VERSION = '1.9.1';
+const VERSION = '2.2.0';
 const CACHE = `fixframe-${VERSION}`;
 // FILES-START (this list is written by tools/build.py; add new files here by hand if you edit on GitHub)
 const ASSETS = [
   './',
   './Noto-OFL.txt',
+  './SECURITY.md',
   './apple-touch-icon.png',
   './brand-settings.js',
-  './codes.js',
   './document-data.js',
   './edit-file.js',
   './editor.js',
@@ -18,7 +18,6 @@ const ASSETS = [
   './export-screen.js',
   './fast-video-reader.js',
   './favicon-64.png',
-  './fixsound-core.js',
   './fx-font-bold.ttf',
   './fx-font-regular.ttf',
   './guide-data.js',
@@ -29,9 +28,9 @@ const ASSETS = [
   './icon-maskable-512.png',
   './icons.js',
   './index.html',
-  './invitation.js',
   './manifest.webmanifest',
   './markup-shapes.js',
+  './mp4-sound-track.js',
   './mp4-writer.js',
   './old-video-converter.js',
   './old-video-tables.js',
@@ -39,23 +38,14 @@ const ASSETS = [
   './pdf-font-metrics.js',
   './picture-editor.js',
   './pictures.js',
-  './qr-engine.js',
-  './qr-transfer.js',
   './recorder-fallback.js',
   './sample-guide.js',
   './sample.mp4',
   './settings.js',
   './snd-chime.m4a',
-  './snd-jazz1.m4a',
-  './snd-lofi1.m4a',
   './snd-std1.m4a',
   './snd-std2.m4a',
   './snd-std3.m4a',
-  './snd-std4.m4a',
-  './snd-std5.m4a',
-  './snd-std6.m4a',
-  './snd-std7.m4a',
-  './snd-tick.m4a',
   './sound-export.js',
   './start-screen.js',
   './start.js',
@@ -66,6 +56,7 @@ const ASSETS = [
   './updates.js',
   './video-files.js',
   './video-render.js',
+  './vr-mode.js',
   './word-export.js',
 ];
 // FILES-END

@@ -180,7 +180,6 @@ async function openSettings() {
       h('h4', null, 'Your name'), name,
       h('p', null, 'Written into the guides you start and the edit files you create, so others can see who made them. Saved in this browser.')),
     h('div', { class: 'set-section' }, h('h4', null, 'Privacy'), h('p', { id: 'set-privacy' }, TEXTS.privacy)),
-    Access.settingsSection(() => m.close()),
     h('div', { class: 'set-section' },
       h('h4', null, 'Version'),
       h('div', { class: 'set-row' }, h('span', null, IS_STANDALONE ? 'Installed app' : 'Running in the browser'), h('span', { class: 'set-val' }, APP_VERSION))),
@@ -211,7 +210,7 @@ async function openSettings() {
 async function wipeEverything() {
   const ok = await ask({
     title: 'Delete all guides and reset Fixframe?',
-    message: 'This removes every video, picture and guide that Fixframe stored in this browser, your name and brand settings, and the offline copy of the app. It cannot be undone.' + (Access.cfg && Access.cfg.gate ? ' You will need your invitation code again.' : ''),
+    message: 'This removes every video, picture and guide that Fixframe stored in this browser, your name and brand settings, and the offline copy of the app. It cannot be undone.',
     ok: 'Delete everything', danger: true,
   });
   if (!ok) return;
@@ -222,7 +221,6 @@ async function wipeEverything() {
   try { localStorage.clear(); } catch (e) { /* ignore */ }
   try { sessionStorage.clear(); } catch (e) { /* ignore */ }
   b.close();
-  Access.dropGate();
   $('#app').replaceChildren(h('div', { class: 'reset-screen' },
     h('h1', null, 'Fixframe is reset'),
     h('p', null, 'Fixframe removed the guides, videos and pictures it stored in this browser. Files you saved or shared before are not affected.'),

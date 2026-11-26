@@ -23,12 +23,11 @@ Other files in the repository:
 | `sw.js` | The "service worker": keeps a copy of the app on the device so it works offline, and installs updates only when someone taps *Check for updates*. It also holds the version number and the list of files to keep offline. |
 | `manifest.webmanifest` | Name, icon and colours used when the app is installed on a home screen. |
 | `sample.mp4`, `step-bg.jpg` | The demo clip of the Sample guide and the card background picture. |
-| `snd-*.m4a` | The built-in music and the two tones for *Add sound* (from the Fixsound app, about 3 MB). |
+| `snd-*.m4a` | The Standard music (three pieces) and the soft tone for *Add sound* (about 1.5 MB). |
 | `fx-font-*.ttf`, `Noto-OFL.txt`, `Inter-OFL.txt` | The export font (Noto Sans SemiCondensed, a few symbols from Inter) and the licences. |
 | `icon-*.png`, `apple-touch-icon.png`, `favicon-64.png` | App icons. |
-| `access.json` | Only if you use invitation codes; made by your owner tool. Never edit it by hand. |
-| `owner/` | Only if you put the owner tool on the website for your iPhone. Contains no codes. |
 | `README.md` | How to install, use and publish Fixframe. |
+| `SECURITY.md` | For a technical review: every network request, where data is kept, how files leave the device. |
 
 ## Where to change what
 
@@ -38,8 +37,7 @@ Other files in the repository:
 - the privacy text and the edit-file text,
 - the speeds a step can have (½×, 1×, 2× …),
 - how long brand pictures are shown,
-- QR code size and speed,
-- *Add sound*: the style picked first, the tone at the safety part, how loud the tones are,
+- *Add sound*: how loud the music is in each part, the tone at the start of the safety part,
 - the export formats, their starting options and the option texts on the export screen,
 - the brand look of the exported videos, PDFs and Word files: colours (`XT`), text sizes, margins and the 70/30 split
   of the video (`XV`), and the words in English and German (`XSTR`).
@@ -55,7 +53,7 @@ Everything else, with how safe it is to touch:
 | `settings.js` | The values above. | Easy |
 | `start-screen.js` | Start screen (guide list) and the Settings sheet. | Easy |
 | `export-screen.js` | Export screen: format buttons, progress, result with Save/Share. | Easy |
-| `sound-export.js` | *Add sound*: works out where presentation, safety, steps and closing are, and puts the music under the finished video. | Medium |
+| `sound-export.js` | *Add sound*: works out where presentation, safety, steps and closing are, mixes the Standard music for them and adds it to the finished video. | Medium |
 | `picture-editor.js` | Full-screen markup editor; hint texts at the top (`PE_HINTS`). | Easy |
 | `sample-guide.js` | The Sample guide made on the first start. | Easy |
 | `editor.js` | The editor: player, steps and their buttons, guide info, several videos, undo. | Medium |
@@ -68,25 +66,22 @@ Everything else, with how safe it is to touch:
 | `document-data.js` | Collects pictures and texts for PDF and Word. | Medium |
 | `export-look.js` | Small helpers for the export look (dates, "Step 3 / 12", copyright line). | Medium |
 | `hand-over.js` | Saving and sharing files, your name, opening an edit file. | Medium |
-| `qr-transfer.js` | The screens that show and scan QR codes. | Medium |
-| `invitation.js` | Invitation screen, export counter, unlock code screen. | Medium |
 | `guide-data.js` | What a guide consists of; history. | Medium |
 | `icons.js` | The small button drawings. | Medium |
 | `helpers.js` | Small tools used everywhere (dialogs, messages, buttons). | Medium |
 | `start.js` | Starts the app and connects the buttons to what they do. | Medium |
-| `codes.js` | The maths of invitation and unlock codes, shared with the owner tool. **Do not change.** | Engine |
 | `edit-file.js` | Reads and writes edit files. | Engine |
-| `qr-engine.js` | Makes and reads QR codes. | Engine |
 | `fast-video-reader.js` | Reads video frames quickly for the export, with a self-check. | Engine |
 | `mp4-writer.js` | Makes the MP4 file. | Engine |
-| `fixsound-core.js` | The Fixsound app's sound engine, taken over unchanged: music, styles, sound packs, mix, sound writer. Volumes per style in `STYLES`. | Engine |
+| `mp4-sound-track.js` | Adds the sound track to the finished MP4 without touching the picture. | Engine |
 | `recorder-fallback.js` | Plan B for browsers without an MP4 writer. | Engine |
-| `video-files.js` | Opens videos in the background, jumps to frames, takes stills. | Engine |
+| `video-files.js` | Opens videos in the background, jumps to frames, takes stills; turning a video 90° (`drawTurned`). | Engine |
 | `old-video-converter.js`, `old-video-tables.js` | Converts old 3GP / AVI / Motion JPEG videos. | Engine |
 | `pictures.js` | Opens pictures in every format, including TIFF. | Engine |
 | `export-font.js`, `pdf-font-metrics.js` | Fonts inside PDF and Word files. | Engine |
 | `storage.js` | Saves guides on the device. Changes can lose people's guides. | Engine |
 | `updates.js` | Offline copy and *Check for updates*. | Engine |
+| `vr-mode.js` | VR mode: the virtual room, the three ways to watch (look around, VR viewer, headset). Texts in `VR_TEXT`, distances in `VR_LAYOUT`. | Medium |
 
 Every code file starts with a box that says the same in a few lines: what it does, what you might change, and how
 careful to be.
@@ -102,7 +97,7 @@ careful to be.
 | `{ name: 'PDF', icon: 'pdf' }` | A group of named values in curly brackets. Keep the commas between them. |
 | `true` / `false` | On / off. |
 | `function drawStepCard(…) { … }` | A piece of behaviour with a name. Everything between `{` and `}` belongs to it. |
-| `h('button', { id: 'ex-qr' }, 'Show as QR code')` | Makes a button (or other element) with that text. |
+| `h('button', { id: 'ex-edit' }, 'Create the edit file')` | Makes a button (or other element) with that text. |
 | `$('#ex-go')` | Finds the element with `id="ex-go"` in `index.html`. |
 | `toast('Export stopped')` | Shows a short message at the bottom of the screen. |
 
@@ -115,8 +110,7 @@ GitHub, or `.` on github.com to open the file editor and search across all files
 
 Create a second repository, for example `fixframe-test`, switch on GitHub Pages for it (as in README.md), and upload
 the same files. Try your change there at `https://<your-name>.github.io/fixframe-test/`. Only when it works, make the
-same change in the real repository. The test copy has its own guides and no invitation list (do not copy
-`access.json` there, unless you want to test the invitations).
+same change in the real repository. The test copy has its own guides.
 
 ### Edit a file on github.com
 
@@ -126,9 +120,9 @@ same change in the real repository. The test copy has its own guides and no invi
 
 ### Publish the change to the devices
 
-1. Raise the version in **both** places, to the same number, for example from `1.8.2` to `1.8.3`:
-   - `settings.js`: `const APP_VERSION = '1.8.3';`
-   - `sw.js`: `const VERSION = '1.8.3';`
+1. Raise the version in **both** places, to the same number, for example from `2.0.0` to `2.0.1`:
+   - `settings.js`: `const APP_VERSION = '2.0.1';`
+   - `sw.js`: `const VERSION = '2.0.1';`
 2. Wait 1–3 minutes until GitHub Pages has published it.
 3. On each phone or laptop: **Settings → Check for updates → Install update**.
 
@@ -162,21 +156,18 @@ Add it in two places, otherwise it is not loaded or not kept offline:
 | More room for the step text (35 %) | `settings.js` → `XV.panel: 0.35` |
 | Allow four lines per text block | `settings.js` → `XV.maxLines: 4` |
 | Change "Repair guide" / "Reparaturanleitung" on exports | `settings.js` → `XSTR.en.guide` / `XSTR.de.guide` |
-| Start every video export in 1080p | `settings.js` → `EX_DEFAULTS.mp4.res: '1080'` (new guides; existing guides keep their choice) |
+| Start every video export in 480p | `settings.js` → `EX_DEFAULTS.mp4.res: '480'` (new guides; existing guides keep their choice) |
 | Offer 3× speed | `settings.js` → add `3` to `SPEEDS` (a device with an older version reads a 3× step as 1×) |
 | Show brand pictures for 6 seconds as a choice | `settings.js` → add `6` to `PICTURE_SHOW_SECONDS` |
-| Slower QR code changes | `settings.js` → `QR_SETTINGS.secondsPerCode: 1.5` |
 | Other markup colours | `markup-shapes.js` → `ANN_COLORS` (now the brand colours) |
 | Different hints in the picture editor | `picture-editor.js` → `PE_HINTS` |
 | Start every video export with sound | `settings.js` → `EX_DEFAULTS.mp4.sound: true` (new guides) |
+| Quieter music under the steps | `settings.js` → `SOUND.volumes.steps: 0.35` |
 | No tone at the start of the safety part | `settings.js` → `SOUND.attentionTone: false` |
-| Quieter tones | `settings.js` → `SOUND.toneVolume: 0.5` |
-| Quieter Jazz music | `fixsound-core.js` → `STYLES`, the number after `'b:jazz1'` (0.65 now) |
-| Change the number of free video exports | Not in the code: owner tool → Settings → limit, then upload the new `access.json` |
-| Change the waiting animation | `index.html`, search for "waiting animation". It is one drawing with its own animation; easiest is to ask for a new one to be built in. |
+| Quieter tone | `settings.js` → `SOUND.toneVolume: 0.08` |
+| Change the waiting animation | The drawing is in `index.html` (search for "waiting animation"), its movement at the end of `style.css` (`ldr-…`). Easiest is to ask for a new one to be built in. |
 
 ## What stays outside the repository
 
 The tests and the build helpers (they check every version before it is handed to you) are kept with the project
-and are not needed on GitHub. The owner kit (invitation codes, owner tool with codes) is private and never goes
-to GitHub.
+and are not needed on GitHub.

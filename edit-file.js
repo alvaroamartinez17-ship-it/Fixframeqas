@@ -33,6 +33,7 @@ function buildEditFile(P) {
       // "preview" is one tiny frame, only so the receiver can tell the videos apart when choosing the files
       videos: P.videos.map((v) => ({
         id: v.id, name: v.name, type: v.type, size: v.size, duration: r3(v.duration), width: v.width, height: v.height,
+        turn: turnOf(v), // quarter turns clockwise the video is shown with (0-3)
         preview: v.thumbs && v.thumbs.length ? v.thumbs[Math.floor(v.thumbs.length / 3)].src : (v.preview || ''),
       })),
       steps: P.steps.map((s) => ({
@@ -60,8 +61,9 @@ async function ensurePreviews(P, urls) {
       await ensureFrameData(hv);
       await seekTo(hv, (v.duration || 0) / 3);
       const th = 72;
-      const c = makeCanvas(Math.max(32, Math.round(th * ((hv.videoWidth / hv.videoHeight) || 16 / 9))), th);
-      c.getContext('2d').drawImage(hv, 0, 0, c.width, c.height);
+      const ts = turnedSize(hv.videoWidth || 16, hv.videoHeight || 9, turnOf(v));
+      const c = makeCanvas(Math.max(32, Math.round(th * (ts.w / ts.h))), th);
+      drawTurned(c.getContext('2d'), hv, turnOf(v), 0, 0, c.width, c.height);
       v.preview = c.toDataURL('image/jpeg', 0.62);
       freeCanvas(c);
     } catch (e) { /* the hand-over still works without the preview */ } finally { disposeVideo(hv); }
@@ -106,10 +108,8 @@ function sanitizeExportOptions(ex) {
       const row = (EX_SCHEMA[fmt] || []).find((r) => r.k === k);
       const v = src[k];
       if (typeof def === 'boolean') { o[k] = typeof v === 'boolean' ? v : def; continue; }
-      const choices = row && row.seg ? (typeof row.seg === 'function' ? row.seg() : row.seg) : [];
-      // a sound pack from another device may not be on this one: its id is kept, the export then uses Standard
-      const packId = k === 'soundStyle' && typeof v === 'string' && /^pack:[a-z0-9]{1,40}$/.test(v);
-      o[k] = choices.some(([val]) => val === String(v)) || packId ? String(v) : def;
+      const choices = row && row.seg ? row.seg : [];
+      o[k] = choices.some(([val]) => val === String(v)) ? String(v) : def;
     }
     out[fmt] = o;
   }
@@ -137,7 +137,7 @@ function parseEditFile(text) {
     dur[id] = duration;
     videos.push({
       id, name: str(v.name, 200) || 'video', type: str(v.type, 80), size: Math.max(0, num(v.size)), duration,
-      width: Math.max(0, num(v.width)), height: Math.max(0, num(v.height)),
+      width: Math.max(0, num(v.width)), height: Math.max(0, num(v.height)), turn: clamp(Math.round(num(v.turn)) || 0, 0, 3),
       preview: typeof v.preview === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,60000}$/.test(v.preview) ? v.preview : '',
     });
   }

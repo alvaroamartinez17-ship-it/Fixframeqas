@@ -27,7 +27,14 @@ const Exporter = {
     for (const k of Object.keys(EX_DEFAULTS)) {
       if (k === 'fmt') continue;
       if (!P.ex[k] || typeof P.ex[k] !== 'object') P.ex[k] = {};
-      for (const [kk, vv] of Object.entries(EX_DEFAULTS[k])) if (!(kk in P.ex[k])) P.ex[k][kk] = vv;
+      const o = P.ex[k];
+      for (const [kk, vv] of Object.entries(EX_DEFAULTS[k])) {
+        const row = (EX_SCHEMA[k] || []).find((r) => r.k === kk);
+        // missing, or a choice that no longer exists (for example 720p before 2.0): use the starting value
+        if (!(kk in o) || (row && row.seg && !row.seg.some(([v]) => v === String(o[kk])))) o[kk] = vv;
+      }
+      // options of older versions that no longer exist (short pause, fade switch, sound styles …)
+      for (const kk of Object.keys(o)) if (!(kk in EX_DEFAULTS[k])) delete o[kk];
     }
     if (!P.ex.fmt || !EX_DEFAULTS[P.ex.fmt] || !FORMATS.some((f) => f.id === P.ex.fmt)) P.ex.fmt = 'mp4'; // older guides may still say GIF or HTML (removed in 1.5.7)
     return P.ex;
@@ -42,7 +49,6 @@ const Exporter = {
     document.body.style.overflow = 'hidden';
     Nav.push('exporter', () => this.close(true));
     this.showForm();
-    loadSoundPacks().then(() => { if (!$('#exporter').hidden && !$('#ex-body').hidden && !this.running) this.renderForm(); });
   },
   close(fromHistory) {
     if (this.running) {
@@ -81,7 +87,7 @@ const Exporter = {
       let ctl;
       if (row.seg) {
         ctl = h('div', { class: 'seg', role: 'group', 'aria-label': row.label },
-          (typeof row.seg === 'function' ? row.seg() : row.seg).map(([v, l]) => h('button', {
+          row.seg.map(([v, l]) => h('button', {
             type: 'button', 'aria-pressed': String(String(o[row.k]) === v), disabled: off,
             onClick: () => { o[row.k] = v; this.renderForm(); },
           }, l)));
@@ -97,14 +103,13 @@ const Exporter = {
     $('#ex-go').textContent = fmt === 'edit' ? 'Create edit file' : `Create ${FORMATS.find((f) => f.id === fmt).name.replace(' (MP4)', '')}`;
   },
   segOpts(o) {
-    return { intro: o.intro, stepCards: o.stepCards, pictures: o.pictures, picDur: +o.picDur, brandIntro: o.brandIntro, safety: o.safety, brandOutro: o.brandOutro };
+    return { intro: o.intro, pictures: o.pictures, picDur: +o.picDur, brandIntro: o.brandIntro, safety: o.safety, brandOutro: o.brandOutro };
   },
   /* "Original" frame means the shape of the guide's first video; other videos are fitted into it. */
   videoSize(o) {
     const first = E.P.videos[0] || {};
-    const sw = first.width || vid().videoWidth || 1280;
-    const sh = first.height || vid().videoHeight || 720;
-    return outputSize(sw, sh, o.aspect, +o.res);
+    const t = turnedSize(first.width || vid().videoWidth || 1280, first.height || vid().videoHeight || 720, turnOf(first));
+    return outputSize(t.w, t.h, o.aspect, +o.res);
   },
   summary() {
     const ex = this.opts();
@@ -115,7 +120,7 @@ const Exporter = {
     if (fmt === 'mp4') {
       const { total } = buildSegments(E.P, this.segOpts(o), E.urls);
       const { W, H } = this.videoSize(o);
-      return `Length ${fmtTime(Math.round(total), false)} · ${W} × ${H} · ${o.fps} fps${o.sound ? ' · with sound' : ''}` + Access.exportNote();
+      return `Length ${fmtTime(Math.round(total), false)} · ${W} × ${H} · ${o.fps} fps${o.sound ? ' · with sound' : ''}`;
     }
     if (fmt === 'edit') {
       const all = E.P.steps;
@@ -159,7 +164,6 @@ const Exporter = {
     const ex = this.opts();
     const fmt = this.cur;
     if (fmt === 'edit') { await this.runEdit(); return; }
-    if (Access.isVideo(fmt) && !(await Access.allowVideoExport())) { this.renderForm(); return; }
     const o = ex[fmt];
     saveSoon();
     this.running = true;
@@ -191,14 +195,14 @@ const Exporter = {
         ext = pick.ext;
         blob = await renderTimeline({
           P: E.P, segs, total, nSteps, W, H, fps, sink: pick.sink,
-          opts: { captions: o.captions, fades: o.fades, watermark: wm, fast: o.fast !== false },
+          opts: { captions: o.captions, watermark: wm, fast: o.fast !== false },
           onProgress: this.progressFn('Rendering video…', 'Frame'),
           signal,
         });
         // "Add sound": music under the finished video (only for the MP4 writer, not for real-time recordings)
         if (o.sound && ext === 'mp4' && pick.sink instanceof Mp4Sink) {
           try {
-            blob = await addSoundToVideo(blob, soundPlan(segs, total, o), (frac, text) => this.progress(text, '', frac), signal);
+            blob = await addSoundToVideo(blob, soundPlan(segs, total), (frac, text) => this.progress(text, '', frac), signal);
           } catch (e) {
             if (e && e.name === 'AbortError') throw e;
             console.error(e);
@@ -214,7 +218,6 @@ const Exporter = {
         else { this.progress('Writing Word file…', '', 1); blob = await buildDocx(data, { paper: o.paper }); }
       }
       this.running = false;
-      if (Access.isVideo(fmt)) await Access.countVideoExport();
       if (this.pendingClose) { this.close(); return; }
       this.showResult(blob, safeFileName(E.P.title, ext), fmt);
       if (FastFrames.note) toast('Fast rendering did not give the right pictures for a video on this device, so Fixframe read it the careful way. That takes longer.', '', 9000);
@@ -277,8 +280,6 @@ const Exporter = {
     const box = $('#ex-extra');
     box.hidden = false;
     setKids(box,
-      h('button', { class: 'btn wide', type: 'button', id: 'ex-qr', onClick: () => showEditQr() }, icon('qr'), 'Show as QR code'),
-      h('p', { class: 'hint' }, 'For a phone or laptop with a camera nearby: the other device scans the code instead of receiving the file.'),
       h('p', { class: 'hint' }, TEXTS.editFile.replace(/^It /, 'The edit file ')),
       h('h3', { class: 'label' }, P.videos.length > 1 ? 'Send these videos with it' : 'Send this video with it'),
       P.videos.map((s, i) => {

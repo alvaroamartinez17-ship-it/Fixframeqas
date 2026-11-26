@@ -1,6 +1,6 @@
 /* ============================================================================================================
    icons.js
-   What it does:    The little line drawings on buttons (play, scissors, camera, QR …), each as a tiny SVG drawing.
+   What it does:    The little line drawings on buttons (play, scissors, camera …), each as a tiny SVG drawing.
    Change here:     Add or redraw an icon. Each icon is one line: name: s('…drawing…').
    Edit with care: change texts and values, not the structure.
    ============================================================================================================ */
@@ -10,6 +10,7 @@ const ICONS = (() => {
   const page = '<path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5"/>';
   return {
     back: s('<path d="M15 18l-6-6 6-6"/>'),
+    vr: s('<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-4l-2-2.5h-3L8.5 17h-4A1.5 1.5 0 0 1 3 15.5z"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/>'),
     settings: s('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
     plus: s('<path d="M12 5v14M5 12h14"/>'),
     x: s('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -44,12 +45,10 @@ const ICONS = (() => {
     film: s('<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M7.5 4v16M16.5 4v16M3.5 8.5h4M3.5 12h4M3.5 15.5h4M16.5 8.5h4M16.5 12h4M16.5 15.5h4"/>'),
     pdf: s(page + t('PDF', 17.4, 5.4)),
     word: s(page + t('W', 17.6, 6.6)),
-    html: s('<path d="M8 7.5L3.5 12 8 16.5M16 7.5l4.5 4.5-4.5 4.5M13.6 5.5l-3.2 13"/>'),
     more: s('<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>'),
-    qr: s('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2M17.5 17.5h2.5v2.5"/>'),
     editfile: s(page + '<path d="M9 12.6h6M13.3 10.8l1.8 1.8-1.8 1.8"/><path d="M15 16.8H9M10.7 15L8.9 16.8l1.8 1.8"/>'),
-    info: s('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>'),
     caution: s('<path d="M12 3.8L2.8 19.8h18.4z"/><path d="M12 10v4.5M12 17v.3"/>'),
+    turn: s('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v5h5"/><rect x="9" y="9" width="6" height="6" rx="1"/>'),
     refresh: s('<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5v5h-5"/>'),
     image: s('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8"/>'),
   };

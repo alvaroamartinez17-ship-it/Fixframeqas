@@ -1,12 +1,12 @@
 /* ============================================================================================================
    video-render.js
-   What it does:    Paints every frame of the exported video: title card, safety card, step cards, captions, speed
-                   badge, pictures, logo.
+   What it does:    Paints every frame of the exported video: title card, safety card, the steps (machine in 70 %,
+                   step text in a 30 % panel), marked-up pictures, logo, fades between the parts.
    Change here:     Sizes, margins and the 70/30 split are in settings.js (XV), colours in XT. The layout of a step
                    is in stepLayout, stepPanelItems and drawStepFrame, the opening title in drawIntroCard, safety in drawSafetyCard.
    Edit with care: change texts and values, not the structure.
-   Technical note:  Video composition in the export look (settings.js and export-look.js): title, safety and step cards,
-                   captions, pictures.
+   Technical note:  buildSegments lists the parts of the video with their times; renderTimeline draws them frame by
+                   frame and hands the frames to the video writer.
    ============================================================================================================ */
 const xf = (weight, size) => `${weight} ${Math.max(1, Math.round(size * 10) / 10)}px ${XF_STACK}`;
 
@@ -43,12 +43,6 @@ function wrapLines(ctx, text, maxW, maxLines = 99) {
     return cut;
   }
   return out;
-}
-function ellipsize(ctx, text, maxW) {
-  let t = String(text || '');
-  if (ctx.measureText(t).width <= maxW) return t;
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
-  return `${t.replace(/\s+$/, '')}…`;
 }
 /* Baseline that centres capitals in a line box of fs * lh. */
 const baseOf = (fs, lh) => (fs * lh) / 2 + fs * 0.36;
@@ -380,7 +374,7 @@ function drawClipFrame(ctx, v, seg, W, H, opts) {
     else ctx.drawImage(v, r.x, r.y, r.w, r.h);
     return;
   }
-  drawStepFrame(ctx, W, H, v, seg, opts);
+  drawStepFrame(ctx, W, H, turnedSource(v, seg.turn), seg, opts);
 }
 
 function applyFade(ctx, W, H, u, dur) {
@@ -430,10 +424,9 @@ function buildSegments(P, opts, urls) {
   }
   steps.forEach((o, i) => {
     const st = o.s;
-    if (opts.stepCards) segs.push({ kind: 'stepcard', step: st, index: i, dur: st.caution ? 2.6 : 2 });
     if (opts.pictures) for (const pic of st.pictures) segs.push({ kind: 'pic', step: st, index: i, pic, dur: opts.picDur || 3 });
     const speed = st.speed || 1;
-    segs.push({ kind: 'clip', step: st, index: i, url: urls ? urls[st.src] : '', start: o.start, end: o.end, speed, dur: (o.end - o.start) / speed });
+    segs.push({ kind: 'clip', step: st, index: i, url: urls ? urls[st.src] : '', start: o.start, end: o.end, speed, dur: (o.end - o.start) / speed, turn: turnOf(srcOf(P, st.src)) });
   });
   if (opts.brandOutro && Brand.has('outro')) segs.push(extSeg('outro'));
   let t = 0;
@@ -547,16 +540,6 @@ async function renderTimeline({ P, segs, total, nSteps, W, H, fps, sink, opts: b
     return v;
   };
   const info = { title: P.title, author: P.author, intro: P.intro, tools: lines(P.tools), nSteps, total, safety: lines(Brand.cfg.safetyText) };
-  // A still of the step's own video for the stage on the title and step cards (the clip plays right after anyway).
-  const stillOf = async (cs, frac) => {
-    if (!cs || !cs.url) return null;
-    try {
-      const v = await getVideo(cs);
-      await seekTo(v, Math.min(cs.end - 0.05, cs.start + (cs.end - cs.start) * frac));
-      return v.videoWidth ? { src: v, fit: 'cover' } : null;
-    } catch (e) { return null; }
-  };
-  const clipOf = (i) => segs.find((s) => s.kind === 'clip' && s.index === i);
   const statics = new Map();
   const staticCanvas = async (seg) => {
     if (statics.has(seg)) return statics.get(seg);
@@ -564,12 +547,7 @@ async function renderTimeline({ P, segs, total, nSteps, W, H, fps, sink, opts: b
     const x = c.getContext('2d', { alpha: false });
     if (seg.kind === 'intro') drawIntroCard(x, W, H, info);
     else if (seg.kind === 'safety') drawSafetyCard(x, W, H, info.safety);
-    else if (seg.kind === 'stepcard') {
-      // the short pause: the first picture of the step's clip with its text, so the viewer can read before it moves
-      const cs = clipOf(seg.index);
-      const still = await stillOf(cs, 0);
-      drawStepFrame(x, W, H, still ? still.src : null, Object.assign({}, seg, { speed: cs ? cs.speed : 1 }), Object.assign({}, opts, { captions: true }));
-    } else if (seg.kind === 'extimg') drawBrandPicture(x, W, H, seg.img);
+    else if (seg.kind === 'extimg') drawBrandPicture(x, W, H, seg.img);
     else {
       const comp = await picComposite(seg.pic, Math.max(W, H));
       drawStepFrame(x, W, H, comp, seg, opts, seg.pic.caption || '');
@@ -606,7 +584,7 @@ async function renderTimeline({ P, segs, total, nSteps, W, H, fps, sink, opts: b
       } else {
         ctx.drawImage(await staticCanvas(seg), 0, 0);
       }
-      if (opts.fades) applyFade(ctx, W, H, u, seg.dur);
+      applyFade(ctx, W, H, u, seg.dur); // fade between parts: always on
       await sink.addFrame(canvas, T, 1 / fps, i % keyEvery === 0);
       done++;
       if (i % 3 === 0 || i === totalFrames - 1) report();

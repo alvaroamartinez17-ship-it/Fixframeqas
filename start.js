@@ -21,6 +21,7 @@ function bindEditor() {
   $('#tp-prevf').addEventListener('click', () => nudge(-1 / E.fps));
   $('#tp-nextf').addEventListener('click', () => nudge(1 / E.fps));
   $('#act-split').addEventListener('click', () => splitHere());
+  $('#btn-turn').addEventListener('click', () => turnVideo());
   $('#act-start').addEventListener('click', () => setEdge('start'));
   $('#act-end').addEventListener('click', () => setEdge('end'));
   $('#act-capture').addEventListener('click', () => capturePicture());
@@ -46,6 +47,7 @@ function bindEditor() {
   ed.addEventListener('focusin', (e) => { if (typingField(e.target)) { Play.stop(); ed.classList.add('typing'); } });
   ed.addEventListener('focusout', () => setTimeout(() => { if (!typingField(document.activeElement)) ed.classList.remove('typing'); }, 80));
   if (window.ResizeObserver) new ResizeObserver(() => updateStageHeight()).observe($('#stage'));
+  if (window.ResizeObserver) new ResizeObserver(() => { if (E.P) applyPlayerTurn(); }).observe($('#player'));
   document.addEventListener('keydown', (e) => {
     if (!E.P || $('#editor').hidden || !$('#piced').hidden || !$('#exporter').hidden || $('#modal-root').children.length) return;
     if (/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) return;
@@ -66,7 +68,7 @@ function bindEditor() {
 function bindDrop() {
   const zone = $('#drop-zone');
   let depth = 0;
-  const homeOpen = () => !$('#home').hidden && !$('#modal-root').children.length && !$('#gate');
+  const homeOpen = () => !$('#home').hidden && !$('#modal-root').children.length;
   const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
   document.addEventListener('dragenter', (e) => { if (!hasFiles(e) || !homeOpen()) return; depth++; zone.classList.add('on'); });
   document.addEventListener('dragleave', () => { if (depth && --depth === 0) zone.classList.remove('on'); });
@@ -102,7 +104,6 @@ async function main() {
     if (files.length) newProjectFromFiles(files);
   });
   $('#btn-open-edit').addEventListener('click', () => openEditFileFlow());
-  $('#btn-scan-qr').addEventListener('click', () => scanEditQr());
   $('#btn-settings').addEventListener('click', () => openSettings());
   $('#btn-update-now').addEventListener('click', () => PWA.apply());
   DownloadsCap.get();
@@ -115,9 +116,10 @@ async function main() {
   bindDrop();
   XFont.load(); // export font, loaded in the background; exports wait for it
   PWA.init();
-  await Access.start();
+  // versions before 2.0 kept invitation data here; it is no longer used
+  Store.delBlobs(['cfg:access']).catch(() => {});
   await renderHome();
   if (await maybeCreateSample()) renderHome();
 }
-window.__ff = { E, Store, TL, PicEditor, Exporter, PWA, Brand, App, Access, XFont };
+window.__ff = { E, Store, TL, PicEditor, Exporter, PWA, Brand, App, XFont }; // for the automatic tests only; stays on this device
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', main); else main();

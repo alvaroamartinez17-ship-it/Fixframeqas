@@ -103,30 +103,54 @@ function fitRect(sw, sh, W, H) {
   const hh = sh * s;
   return { x: (W - w) / 2, y: (H - hh) / 2, w, h: hh };
 }
-function frameCanvas(v, maxSide) {
-  const vw = v.videoWidth || 640;
-  const vh = v.videoHeight || 360;
-  const s = Math.min(1, maxSide / Math.max(vw, vh));
-  const c = makeCanvas(vw * s, vh * s);
-  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+/* ---- Turning a video (a video recorded upside down or sideways) --------------------------------------------------
+   Each video of a guide has "turn": how many quarter turns clockwise it is shown (0, 1 = 90°, 2 = 180°, 3 = 270°).
+   The file itself is never changed: the turn is applied whenever a frame is shown, captured or exported. */
+function turnOf(src) { return ((src && src.turn) | 0) & 3; }
+function turnedSize(w, h, turn) { return turn % 2 ? { w: h, h: w } : { w, h }; }
+/* Draws a video frame (or anything drawable) turned, so that it fills the box x, y, w, h. */
+function drawTurned(ctx, src, turn, x, y, w, h) {
+  const draw = (dx, dy, dw, dh) => (src.drawTo ? src.drawTo(ctx, dx, dy, dw, dh) : ctx.drawImage(src, dx, dy, dw, dh));
+  if (!turn) { draw(x, y, w, h); return; }
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate((turn * Math.PI) / 2);
+  const dw = turn % 2 ? h : w;
+  const dh = turn % 2 ? w : h;
+  draw(-dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+}
+/* The same frame as a drawable that is already turned (used by the export). */
+function turnedSource(src, turn) {
+  if (!turn || !src) return src;
+  const t = turnedSize(src.videoWidth || src.width, src.videoHeight || src.height, turn);
+  return { videoWidth: t.w, videoHeight: t.h, drawTo: (ctx, x, y, w, h) => drawTurned(ctx, src, turn, x, y, w, h) };
+}
+
+function frameCanvas(v, maxSide, turn = 0) {
+  const t = turnedSize(v.videoWidth || 640, v.videoHeight || 360, turn);
+  const s = Math.min(1, maxSide / Math.max(t.w, t.h));
+  const c = makeCanvas(t.w * s, t.h * s);
+  drawTurned(c.getContext('2d'), v, turn, 0, 0, c.width, c.height);
   return c;
 }
-async function grabFrameBlob(v, t, maxSide = 1920) {
+async function grabFrameBlob(v, t, maxSide = 1920, turn = 0) {
   await seekTo(v, t);
-  const c = frameCanvas(v, maxSide);
+  const c = frameCanvas(v, maxSide, turn);
   const blob = await canvasToBlob(c, 'image/jpeg', 0.92);
   const out = { blob, w: c.width, h: c.height };
   freeCanvas(c);
   return out;
 }
-async function makeThumbs(url, duration, onThumb, isCancelled) {
+async function makeThumbs(url, duration, onThumb, isCancelled, turn = 0) {
   const v = createVideo(url);
   try {
     await videoReady(v);
     await ensureFrameData(v);
     const n = clamp(Math.round(duration / 2), 8, 48);
     const th = 72;
-    const tw = Math.max(32, Math.round(th * (v.videoWidth / v.videoHeight || 16 / 9)));
+    const ts = turnedSize(v.videoWidth || 16, v.videoHeight || 9, turn);
+    const tw = Math.max(32, Math.round(th * (ts.w / ts.h)));
     const c = makeCanvas(tw, th);
     const ctx = c.getContext('2d');
     const out = [];
@@ -134,7 +158,7 @@ async function makeThumbs(url, duration, onThumb, isCancelled) {
       if (isCancelled && isCancelled()) return null;
       const t = ((i + 0.5) * duration) / n;
       await seekTo(v, t);
-      ctx.drawImage(v, 0, 0, tw, th);
+      drawTurned(ctx, v, turn, 0, 0, tw, th);
       const item = { t, src: c.toDataURL('image/jpeg', 0.62) };
       out.push(item);
       if (onThumb) onThumb(item, i, n);

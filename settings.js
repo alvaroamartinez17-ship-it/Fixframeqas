@@ -10,7 +10,7 @@
 /* ---- Version ---------------------------------------------------------------------------------------------------
    Shown in Settings. Raise it with every change you publish, AND write the same number in sw.js (line 2),
    otherwise phones and laptops will not see the change when you tap "Check for updates". */
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '2.2.0';
 
 /* ---- Fixed texts -----------------------------------------------------------------------------------------------
    privacy:  shown on the start screen and under Settings → Privacy. Keep it true: it describes what the app does.
@@ -27,15 +27,6 @@ const SPEEDS = [0.5, 1, 2, 4, 8, 16];
 /* ---- How long a brand picture is shown (brand intro, safety picture, closing), in seconds ----------------------- */
 const PICTURE_SHOW_SECONDS = [3, 5, 8, 10];
 
-/* ---- Edit data as QR code ---------------------------------------------------------------------------------------
-   bytesPerCode:   how much data goes into one code. Smaller = more codes but each easier to scan.
-                   220 keeps a code at 61 × 61 squares. Do not go above 400.
-   secondsPerCode: how long each code is shown before the next one. */
-const QR_SETTINGS = {
-  bytesPerCode: 220,
-  secondsPerCode: 0.9,
-};
-
 /* ---- Export formats ----------------------------------------------------------------------------------------------
    The formats on the export screen, in this order. id must stay as it is; name and desc are the texts shown. */
 const FORMATS = [
@@ -45,26 +36,26 @@ const FORMATS = [
   { id: 'edit', name: 'Edit file', icon: 'editfile', desc: 'Hand over to continue editing. Goes with the video, not instead of it.' },
 ];
 
-/* ---- Sound for the video export ("Add sound", from the Fixsound app) -------------------------------------------
-   startStyle:    the style picked first: 'standard', 'jazz' or 'lofi' (sound packs made in Fixsound are offered too).
-   attentionTone: true = a tone at the start of the safety part, false = none.
-   toneVolume:    loudness of the tones: 1 = normal, 0.5 = half, 2 = double.
-   pieceSeconds:  the sound is mixed in pieces of this many seconds; smaller uses less memory on phones.
-   The music pieces, their volumes per part and the style names are in fixsound-core.js (STYLES). */
+/* ---- Sound for the video export ("Add sound") -------------------------------------------------------------------
+   The Standard music under the video, one piece per part (the pieces are in sound-export.js, SOUND_PARTS).
+   volumes:       loudness of the music in each part: 0 = silent, 1 = full.
+   attentionTone: true = a soft tone at the start of the safety part, false = none.
+   toneVolume:    loudness of that tone (0.16 = about as loud as the music).
+   pieceSeconds:  the sound is mixed in pieces of this many seconds; smaller uses less memory on phones. */
 const SOUND = {
-  startStyle: 'standard',
+  volumes: { presentation: 0.7, safety: 0.45, steps: 0.5, closing: 0.7 },
   attentionTone: true,
-  toneVolume: 1,
+  toneVolume: 0.16,
   pieceSeconds: 30,
 };
 
 /* ---- Starting options of each export format ---------------------------------------------------------------------
    What is switched on when a guide is exported for the first time (each guide then remembers its own choice).
-   true = on, false = off. res: 480, 720 or 1080. aspect: 'source', '16:9', '9:16' or '1:1'. paper: 'a4' or 'letter'.
-   sound: true = "Add sound" is already on; stepTone: true = the short tone at each step is on. */
+   true = on, false = off. res: 480 or 1080. aspect: 'source', '16:9', '9:16' or '1:1'. paper: 'a4' or 'letter'.
+   sound: true = "Add sound" is already on. */
 const EX_DEFAULTS = {
   fmt: 'mp4',
-  mp4: { res: '1080', aspect: '16:9', fps: '30', intro: true, stepCards: true, captions: true, pictures: true, picDur: '3', fades: true, brandIntro: true, safety: true, brandOutro: true, watermark: true, fast: true, sound: false, soundStyle: SOUND.startStyle, stepTone: false },
+  mp4: { res: '1080', aspect: '16:9', fps: '30', intro: true, captions: true, pictures: true, picDur: '3', brandIntro: true, safety: true, brandOutro: true, watermark: true, fast: true, sound: false },
   pdf: { paper: 'a4', autoPictures: true, safety: true, watermark: true },
   docx: { paper: 'a4', autoPictures: true, safety: true, watermark: true },
 };
@@ -74,23 +65,19 @@ const EX_DEFAULTS = {
    need = only shown when that brand item exists, dep = only shown when that other option is on. */
 const EX_SCHEMA = {
   mp4: [
-    { k: 'res', label: 'Quality', seg: [['480', '480p'], ['720', '720p'], ['1080', '1080p']] },
+    { k: 'res', label: 'Quality', seg: [['480', '480p'], ['1080', '1080p']] },
     { k: 'aspect', label: 'Frame', seg: [['source', 'Original'], ['16:9', '16:9'], ['9:16', '9:16'], ['1:1', '1:1']] },
     { k: 'fps', label: 'Frames per second', seg: [['24', '24'], ['30', '30']] },
     { k: 'intro', label: 'Title card at the start' },
-    { k: 'stepCards', label: 'Short pause at the start of each step' },
     { k: 'captions', label: 'Step text beside the video' },
     { k: 'pictures', label: 'Show marked-up pictures' },
     { k: 'picDur', label: 'Seconds per picture', seg: [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], dep: 'pictures' },
-    { k: 'fades', label: 'Fade between parts' },
     { k: 'brandIntro', label: 'Brand intro', need: 'intro' },
     { k: 'safety', label: 'Safety instructions', need: 'safety' },
     { k: 'brandOutro', label: 'Closing', need: 'outro' },
     { k: 'watermark', label: 'Logo watermark', need: 'logo' },
     { k: 'fast', label: 'Fast rendering' },
-    { k: 'sound', label: 'Add sound (music)' },
-    { k: 'soundStyle', label: 'Sound style', seg: () => soundStyleChoices(), dep: 'sound' },
-    { k: 'stepTone', label: 'Short tone at each step', dep: 'sound' },
+    { k: 'sound', label: 'Add sound (Standard music)' },
   ],
   pdf: [
     { k: 'paper', label: 'Paper', seg: [['a4', 'A4'], ['letter', 'Letter']] },

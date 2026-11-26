@@ -185,17 +185,20 @@ async function runImport(data, { local, mode, picked, have }) {
         b.set(g.videos.length > 1 ? `Saving video ${i + 1} of ${g.videos.length} in the app…` : `Saving video in the app (${fmtBytes(pk.file.size)})…`);
         const src = newSource(P, { name: pk.file.name || v.name, type: pk.file.type || v.type, size: pk.file.size, duration: pk.meta.duration, width: pk.meta.width, height: pk.meta.height });
         src.id = v.id;
+        src.turn = v.turn || 0;
         await Store.putBlob(src.key, pk.file);
         written.push(src.key);
         videos.push(src);
       } else if (update) {
+        if (turnOf(old) !== (v.turn || 0)) { old.turn = v.turn || 0; old.thumbs = []; } // turned on the other device
         videos.push(old); // the stored video stays as it is
       } else {
         const blob = await Store.getBlob(old.key);
         if (!blob) throw editFileError(`The video “${old.name}” is missing from storage. Choose the file again.`);
         const src = newSource(P, old);
         src.id = v.id;
-        src.thumbs = old.thumbs || [];
+        src.turn = v.turn || 0;
+        src.thumbs = turnOf(old) === src.turn ? old.thumbs || [] : [];
         await Store.putBlob(src.key, blob);
         written.push(src.key);
         videos.push(src);
@@ -230,7 +233,7 @@ async function runImport(data, { local, mode, picked, have }) {
             k++;
             b.set(`Rebuilding picture ${k} of ${total} from the video…`);
             const t = clamp(p.t, 0, Math.max(0, src.duration - 0.03));
-            const fr = await grabFrameBlob(hv, t);
+            const fr = await grabFrameBlob(hv, t, 1920, turnOf(src));
             const pic = { id: uid('i'), t, w: fr.w, h: fr.h, caption: p.caption, shapes: p.shapes, rev: uid('r') };
             await Store.putBlob('p:' + pic.id, fr.blob);
             written.push('p:' + pic.id);

@@ -38,7 +38,6 @@ function h(tag, props, ...kids) {
       if (v == null || v === false) continue;
       if (k === 'class') el.className = v;
       else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
-      else if (k === 'html') el.innerHTML = v;
       else if (k === 'text') el.textContent = v;
       else if (k === 'value') el.value = v;
       else if (k === 'checked') el.checked = !!v;
@@ -111,9 +110,6 @@ function fmtDate(ts) {
 function fmtCount(n) { try { return Number(n).toLocaleString('en-US'); } catch (e) { return String(n); } }
 function speedLabel(s) { return s === 0.5 ? '½×' : `${s}×`; }
 function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + 's')}`; }
-function escapeHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 function safeFileName(title, ext) {
   let base = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!base) base = 'Repair guide';
@@ -160,7 +156,6 @@ function blobToDataURL(b) {
     r.readAsDataURL(b);
   });
 }
-async function blobToBase64(b) { const d = await blobToDataURL(b); return d.slice(d.indexOf(',') + 1); }
 async function blobBytes(b) { return new Uint8Array(await b.arrayBuffer()); }
 async function loadImageFromBlob(blob) {
   if (window.createImageBitmap) {

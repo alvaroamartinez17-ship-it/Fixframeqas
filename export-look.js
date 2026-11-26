@@ -16,7 +16,6 @@ function xl() { return XSTR[Brand.cfg.lang === 'de' ? 'de' : 'en']; }
 function xDate(d) {
   try { return d.toLocaleDateString(xl().locale, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d.toISOString().slice(0, 10); }
 }
-function xStepOf(n, total) { const L = xl(); return `${L.step} ${n} ${L.of} ${total}`; }
 function xStepLabel(n, total) { return total ? `${xl().step} ${n} / ${total}` : `${xl().step} ${n}`; }
 function xCompany() { return String(Brand.cfg.company || '').trim(); }
 function xContactLines() { return lines(Brand.cfg.contact || ''); }

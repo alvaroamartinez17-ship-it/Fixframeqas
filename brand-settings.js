@@ -226,7 +226,7 @@ function openBrandSettings(onClose) {
           h('span', { class: 'brand-thumb cover', style: { backgroundImage: Brand.bgUrl ? `url("${Brand.bgUrl}")` : '' } }),
           btn(Brand.bgCustom ? 'Replace picture' : 'Choose picture', async () => { const f = await pickFile('image/*'); if (f) act(() => Brand.setBg(f), 'Background saved'); }),
           Brand.bgCustom ? btn('Use standard', () => act(() => Brand.clearBg()), 'danger-ghost') : null),
-        h('p', null, Brand.bgCustom ? 'Your picture, turned grey and darkened, sits behind the title, safety and step cards.'
+        h('p', null, Brand.bgCustom ? 'Your picture, turned grey and darkened, sits behind the title and safety cards.'
           : (Brand.bg ? 'The standard picture is in use. Choose your own to replace it.' : 'The standard grid is in use. Choose a picture; it is turned grey and darkened automatically.')),
         Brand.bg ? seg('Darkness', [[1, 'Light'], [2, 'Medium'], [3, 'Dark']], Brand.cfg.bgDark, (v) => { Brand.cfg.bgDark = v; Brand.processBg(); }) : null),
       clip('intro', 'Brand intro', 'A video or a picture. Plays first in every exported video.'),
