@@ -1,4 +1,4 @@
-# Fixframe – repair guides from video (version 2.2.0)
+# Fixframe – repair guides from video (version 2.4.0)
 
 Fixframe turns repair videos into a step-by-step guide, right on the phone or laptop:
 
@@ -118,7 +118,47 @@ turned videos play exactly as in the player.
   grip: previous step.
 - iPhone asks once for permission to use motion. **Leave VR** with the × at the top left, or Esc on a laptop.
 
+If the guide has a 3D model (see below), it stands on a turntable to the right, below the screen, and turns
+slowly. The **3D model** button at the top brings it up close (the rest of the room dims); drag to turn it, tap
+**3D model** again to put it back.
+
 Like everything else in Fixframe, VR mode runs on the device and loads or sends nothing.
+
+## VR video (360°) for YouTube and headsets
+
+**Export → VR video (360°)** makes the same guide video as *Video (MP4)* (title card, steps with their text, pictures,
+safety, closing, logo, optional music) and places it on a big screen in a 360° room: all steps on the left with the
+current one highlighted, the step's marked-up pictures on the right, and the 3D model (if the guide has one) turning on
+a turntable below the screen. The file is a normal MP4 (H.264) with the 360° marker inside, so no extra tool is needed:
+
+- **YouTube:** upload it as usual. After processing it plays as 360° in the YouTube app (move the phone), the YouTube
+  VR app on headsets, and in the browser (drag). Until processing has finished it may look flat and stretched.
+- **Headset without internet:** copy the file to the headset and open it in a VR video player (for example Meta Quest
+  TV or Skybox). The file name ends in `_360`, which most players use to open it as 360° by themselves.
+
+Quality: 2880 × 1440 or 3840 × 1920 (YouTube recommends even more, but phones cannot make larger videos). 3840 needs a
+device whose video encoder supports 4K (recent iPhones, Chrome or Edge on a laptop); otherwise choose 2880. Rendering
+a 360° video takes several times longer than a normal MP4: keep Fixframe open and in front until it is finished.
+
+## 3D model (STL)
+
+**Guide info → 3D model → Add 3D model (STL)** adds a model of the machine or part, for example exported from CAD.
+The preview turns by itself; drag it to turn it. STL files have no units and no colours, so Fixframe shows the model
+at a fixed size, in light grey. It guesses which side is up (the shortest side); if the model lies on its side, tap
+**Turn model** until it stands right. Very detailed models (over 400,000 triangles) are shown with less detail so
+phones stay smooth; the file itself is kept as it is.
+
+The STL file is kept in this browser's storage with the guide, like the videos, and is deleted with the guide. It is
+not part of edit files: send it along like the videos and add it again on the other device.
+
+## Changes in 2.4.0
+
+- New: Export → VR video (360°), with the 360° marker for YouTube and headsets; file `vr-export.js`. The MP4 writer
+  (`mp4-writer.js`) can now write that marker.
+
+## Changes in 2.3.0
+
+- New: 3D model (STL) per guide, with a preview under Guide info and a turntable in VR mode; file `model-3d.js`.
 
 ## Changes in 2.2.0
 

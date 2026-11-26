@@ -33,6 +33,9 @@ const VR_TEXT = {
   steps: 'Steps',
   done: 'End of the guide',
   caution: 'Caution',
+  model: '3D model',
+  modelLabel: 'Show the 3D model up close',
+  hintModel: 'Drag to turn the model. Tap 3D model again to go back.',
 };
 
 const VR_LAYOUT = {
@@ -42,6 +45,10 @@ const VR_LAYOUT = {
   screenY: 0.28, // height of the screen centre above eye level
   sideYaw: 42, // degrees left/right where the step list and the pictures hang
   sideDist: 2.3,
+  modelYaw: 31, // where the turntable with the 3D model stands (degrees right of the screen)
+  modelDist: 1.45,
+  modelSize: 0.55, // largest side of the model on the turntable, metres
+  modelFloor: -0.8, // top of the turntable, below eye level
 };
 
 /* ---------- small math (column-major 4×4 matrices, quaternions [x, y, z, w]) ---------- */
@@ -182,13 +189,16 @@ const VR = {
       headset: btn('vr-chip', VR_TEXT.headset, null, () => this.enterXR(), VR_TEXT.headset),
     };
     this.modeBtns.headset.hidden = true;
+    this.modelBtn = btn('vr-chip vr-model', VR_TEXT.modelLabel, 'cube', () => this.toggleFocus(), VR_TEXT.model);
+    this.modelBtn.hidden = true;
+    this.modelBtn.setAttribute('aria-pressed', 'false');
     this.playBtn = btn('vr-round vr-play', VR_TEXT.pause, 'pause', () => this.togglePlay());
     this.layer = h('div', { class: 'vr-layer', role: 'dialog', 'aria-label': 'VR' },
       this.canvas,
       h('div', { class: 'vr-top' },
         btn('vr-round', VR_TEXT.exit, 'x', () => this.close()),
         this.title,
-        h('div', { class: 'vr-modes', role: 'group' }, this.modeBtns.look, this.modeBtns.viewer, this.modeBtns.headset)),
+        h('div', { class: 'vr-modes', role: 'group' }, this.modelBtn, this.modeBtns.look, this.modeBtns.viewer, this.modeBtns.headset)),
       h('div', { class: 'vr-bottom' },
         btn('vr-round', VR_TEXT.back, 'prevf', () => this.step(-1)),
         this.playBtn,
@@ -232,7 +242,7 @@ const VR = {
     const c = this.canvas;
     let down = null;
     c.addEventListener('pointerdown', (e) => {
-      down = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch, off: this.yawOffset, moved: false };
+      down = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch, off: this.yawOffset, moved: false, my: this.modelYaw, mt: this.modelTilt };
       try { c.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
     });
     c.addEventListener('pointermove', (e) => {
@@ -242,6 +252,11 @@ const VR = {
       if (Math.hypot(dx, dy) > 6) down.moved = true;
       if (!down.moved) return;
       const k = (this.fovNow || this.fov) / c.clientHeight;
+      if (this.focus) {
+        this.modelYaw = down.my + dx * 0.012;
+        this.modelTilt = clamp(down.mt + dy * 0.012, -1.3, 1.3);
+        return;
+      }
       if (this.gyro) this.yawOffset = down.off + dx * k * VR_DEG;
       else {
         this.yaw = down.yaw - dx * k * VR_DEG;
@@ -249,7 +264,7 @@ const VR = {
       }
     });
     c.addEventListener('pointerup', () => {
-      if (down && !down.moved && this.stereo) this.step(1); // the one button of a Cardboard viewer taps the screen
+      if (down && !down.moved && this.stereo && !this.focus) this.step(1); // the one button of a Cardboard viewer taps the screen
       down = null;
     });
     c.addEventListener('pointercancel', () => { down = null; });
@@ -352,6 +367,23 @@ const VR = {
     this.pics = [];
     this.screenKey = '';
     this.stepId = null;
+    this.focus = false;
+    this.modelBuf = null;
+    this.modelYaw = 0;
+    this.modelTilt = 0.25;
+    this.focusAmt = 0;
+    if (typeof Model3D !== 'undefined' && E.P.model) {
+      try {
+        this.modelProg = Model3D.program(gl);
+        this.tex.disc = this.newTex();
+        this.upload(this.tex.disc, this.discCanvas());
+        Model3D.load(E.P).then((geo) => {
+          if (!geo || this.gl !== gl) return;
+          this.modelBuf = Model3D.upload(gl, geo);
+          this.modelBtn.hidden = false;
+        }).catch(() => {});
+      } catch (e) { /* no model in VR on this device */ }
+    }
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas);
@@ -438,6 +470,65 @@ const VR = {
     g.fillStyle = 'rgba(244, 239, 235, 0.10)';
     g.fillText('F I X F R A M E', 1024, 360);
     return c;
+  },
+
+  /* The turntable under the 3D model. */
+  discCanvas() {
+    const c = makeCanvas(512, 512);
+    const g = c.getContext('2d');
+    const r = g.createRadialGradient(256, 256, 20, 256, 256, 250);
+    r.addColorStop(0, 'rgba(58, 50, 45, 0.98)');
+    r.addColorStop(0.9, 'rgba(33, 29, 26, 0.98)');
+    r.addColorStop(1, 'rgba(33, 29, 26, 0)');
+    g.fillStyle = r;
+    g.beginPath(); g.arc(256, 256, 250, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(231, 91, 18, 0.9)';
+    g.lineWidth = 7;
+    g.beginPath(); g.arc(256, 256, 232, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255, 225, 205, 0.12)';
+    g.lineWidth = 2;
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; g.beginPath(); g.moveTo(256 + Math.cos(a) * 200, 256 + Math.sin(a) * 200); g.lineTo(256 + Math.cos(a) * 222, 256 + Math.sin(a) * 222); g.stroke(); }
+    return c;
+  },
+  toggleFocus() {
+    this.focus = !this.focus;
+    this.modelBtn.setAttribute('aria-pressed', String(this.focus));
+    this.layer.classList.toggle('model-focus', this.focus);
+    if (this.focus) {
+      // look straight ahead at the model
+      this.yaw = 0; this.pitch = 0;
+      if (this.gyro) { const f = VRM.qrot(this.gyro, [0, 0, -1]); this.yawOffset = Math.atan2(f[0], -f[2]); }
+      this.showHint(VR_TEXT.hintModel, 3500);
+    }
+  },
+  /* Where the model stands: on its turntable, or up close in front of you (blended while it moves). */
+  modelPlace(t) {
+    const L = VR_LAYOUT;
+    const a = L.modelYaw * VR_DEG;
+    const side = { x: Math.sin(a) * L.modelDist, z: -Math.cos(a) * L.modelDist, size: L.modelSize };
+    const front = { x: 0, z: -1.35, size: 0.85 };
+    const f = this.focusAmt;
+    const mix = (k) => side[k] + (front[k] - side[k]) * f;
+    const spin = this.focus ? this.modelYaw : t * 0.00035 + this.modelYaw;
+    return { x: mix('x'), z: mix('z'), size: mix('size'), yaw: spin, tilt: this.modelTilt * f };
+  },
+  drawModel(mvp) {
+    if (!this.modelBuf) return;
+    const p = this.modelPlace(performance.now());
+    const size = this.modelBuf.size;
+    // turntable (only while the model stands on it)
+    if (this.focusAmt < 0.95) {
+      const disc = this.discMesh || (this.discMesh = this.quad([0, 0, 0], [1, 0, 0], [0, 0, -1], 1, 1));
+      const r = (p.size * Math.max(size[0], size[2])) * 0.62;
+      const m = new Float32Array([r, 0, 0, 0, 0, 1, 0, 0, 0, 0, r, 0, p.x, VR_LAYOUT.modelFloor - 0.005, p.z, 1]);
+      this.drawMesh(disc, this.tex.disc, VRM.mul(mvp, m), 1 - this.focusAmt);
+    }
+    // the model turns around its middle; on the turntable its bottom touches the turntable
+    const sideMid = VR_LAYOUT.modelFloor + VR_LAYOUT.modelSize * size[1] / 2;
+    const mid = sideMid + (-0.12 - sideMid) * this.focusAmt;
+    const mdl = Model3D.matrix(p.size, p.yaw, p.tilt, p.x, mid, p.z, size[1] / 2);
+    Model3D.draw(this.gl, this.modelProg, this.modelBuf, VRM.mul(mvp, mdl), mdl);
+    this.gl.useProgram(this.prog);
   },
 
   /* The panel under the screen: step number, title, instructions, caution, progress. */
@@ -597,6 +688,9 @@ const VR = {
 
   update() {
     const v = vid();
+    const target = this.focus ? 1 : 0;
+    this.focusAmt = (this.focusAmt || 0) + (target - (this.focusAmt || 0)) * 0.12;
+    if (Math.abs(this.focusAmt - target) < 0.002) this.focusAmt = target;
     this.updateScreen();
     if (v.readyState >= 2 && (v.currentTime !== this.lastT || !this.videoReady)) {
       try { this.upload(this.tex.video, v); this.videoReady = true; } catch (e) { /* frame not ready */ }
@@ -651,11 +745,13 @@ const VR = {
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const dim = 1 - 0.75 * (this.focusAmt || 0);
     this.drawMesh(this.room, this.tex.room, mvp);
-    if (this.screen) this.drawMesh(this.screen, this.tex.video, mvp);
-    if (this.stepMesh) this.drawMesh(this.stepMesh, this.tex.step, mvp);
-    if (this.listMesh) this.drawMesh(this.listMesh, this.tex.list, mvp);
-    for (const p of this.pics) this.drawMesh(p.mesh, p.tex, mvp);
+    if (this.screen) this.drawMesh(this.screen, this.tex.video, mvp, dim);
+    if (this.stepMesh) this.drawMesh(this.stepMesh, this.tex.step, mvp, dim);
+    if (this.listMesh) this.drawMesh(this.listMesh, this.tex.list, mvp, dim);
+    for (const p of this.pics) this.drawMesh(p.mesh, p.tex, mvp, dim);
+    this.drawModel(mvp);
   },
 
   loop() {

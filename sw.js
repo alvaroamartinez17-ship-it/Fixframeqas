@@ -1,7 +1,7 @@
 /* Fixframe service worker: keeps the app available offline and installs updates only when asked. It never contacts other sites.
    VERSION must be the same as APP_VERSION in settings.js. Raise both with every change you publish:
    only a changed sw.js tells phones and laptops that there is something new. */
-const VERSION = '2.2.0';
+const VERSION = '2.4.0';
 const CACHE = `fixframe-${VERSION}`;
 // FILES-START (this list is written by tools/build.py; add new files here by hand if you edit on GitHub)
 const ASSETS = [
@@ -31,6 +31,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './markup-shapes.js',
   './mp4-sound-track.js',
+  './model-3d.js',
   './mp4-writer.js',
   './old-video-converter.js',
   './old-video-tables.js',
@@ -56,6 +57,7 @@ const ASSETS = [
   './updates.js',
   './video-files.js',
   './video-render.js',
+  './vr-export.js',
   './vr-mode.js',
   './word-export.js',
 ];

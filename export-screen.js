@@ -122,6 +122,10 @@ const Exporter = {
       const { W, H } = this.videoSize(o);
       return `Length ${fmtTime(Math.round(total), false)} · ${W} × ${H} · ${o.fps} fps${o.sound ? ' · with sound' : ''}`;
     }
+    if (fmt === 'vr360') {
+      const { total } = buildSegments(E.P, this.segOpts(o), E.urls);
+      return `Length ${fmtTime(Math.round(total), false)} · ${o.res} × ${o.res / 2} · 360° · ${o.fps} fps${o.sound ? ' · with sound' : ''}`;
+    }
     if (fmt === 'edit') {
       const all = E.P.steps;
       const pics = all.reduce((a, s) => a + s.pictures.length, 0);
@@ -211,6 +215,13 @@ const Exporter = {
         } else if (o.sound) {
           toast('This browser cannot add sound to the video, so it is ready without sound.', '', 7000);
         }
+      } else if (fmt === 'vr360') {
+        ext = 'mp4';
+        blob = await exportVr360({
+          o, segOpts: this.segOpts(o), watermark: wm, signal,
+          onProgress: this.progressFn(VR360_TEXT.rendering, 'Frame'),
+          onStatus: (frac, text) => this.progress(text, '', frac),
+        });
       } else {
         const data = await collectDocData(E.P, E.urls, { autoPictures: o.autoPictures, maxSide: 1600, watermark: wm, safety: o.safety },
           this.progressFn('Preparing pictures…', 'Picture'), signal);
@@ -219,7 +230,8 @@ const Exporter = {
       }
       this.running = false;
       if (this.pendingClose) { this.close(); return; }
-      this.showResult(blob, safeFileName(E.P.title, ext), fmt);
+      // "_360" in the name: most headset video players then open the file as 360° by themselves
+      this.showResult(blob, fmt === 'vr360' ? safeFileName(E.P.title, ext).replace(/\.mp4$/, '_360.mp4') : safeFileName(E.P.title, ext), fmt);
       if (FastFrames.note) toast('Fast rendering did not give the right pictures for a video on this device, so Fixframe read it the careful way. That takes longer.', '', 9000);
     } catch (e) {
       this.running = false;
@@ -250,9 +262,10 @@ const Exporter = {
     $('#ex-body').hidden = true;
     $('#ex-result').hidden = false;
     const pv = $('#ex-preview');
-    if (fmt === 'mp4') {
+    if (fmt === 'mp4' || fmt === 'vr360') {
       this.previewUrl = URL.createObjectURL(blob);
       pv.append(h('video', { src: this.previewUrl, controls: true, playsinline: true }));
+      if (fmt === 'vr360') { const x = $('#ex-extra'); x.hidden = false; setKids(x, h('p', { class: 'hint' }, VR360_TEXT.hint)); }
     } else {
       const f = FORMATS.find((x) => x.id === fmt);
       pv.append(h('div', { class: 'ex-doc' }, icon(f.icon), h('span', null, `${f.name} ready`)));

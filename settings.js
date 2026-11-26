@@ -10,7 +10,7 @@
 /* ---- Version ---------------------------------------------------------------------------------------------------
    Shown in Settings. Raise it with every change you publish, AND write the same number in sw.js (line 2),
    otherwise phones and laptops will not see the change when you tap "Check for updates". */
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.4.0';
 
 /* ---- Fixed texts -----------------------------------------------------------------------------------------------
    privacy:  shown on the start screen and under Settings → Privacy. Keep it true: it describes what the app does.
@@ -31,6 +31,7 @@ const PICTURE_SHOW_SECONDS = [3, 5, 8, 10];
    The formats on the export screen, in this order. id must stay as it is; name and desc are the texts shown. */
 const FORMATS = [
   { id: 'mp4', name: 'Video (MP4)', icon: 'film', desc: 'Title cards, step captions and speed-ups' },
+  { id: 'vr360', name: 'VR video (360°)', icon: 'vr', desc: 'For YouTube VR and VR headsets' },
   { id: 'pdf', name: 'PDF', icon: 'pdf', desc: 'Printable guide' },
   { id: 'docx', name: 'Word', icon: 'word', desc: 'Editable .docx' },
   { id: 'edit', name: 'Edit file', icon: 'editfile', desc: 'Hand over to continue editing. Goes with the video, not instead of it.' },
@@ -56,6 +57,7 @@ const SOUND = {
 const EX_DEFAULTS = {
   fmt: 'mp4',
   mp4: { res: '1080', aspect: '16:9', fps: '30', intro: true, captions: true, pictures: true, picDur: '3', brandIntro: true, safety: true, brandOutro: true, watermark: true, fast: true, sound: false },
+  vr360: { res: '3840', fps: '30', intro: true, captions: true, pictures: true, picDur: '3', brandIntro: true, safety: true, brandOutro: true, watermark: true, model: true, fast: true, sound: false },
   pdf: { paper: 'a4', autoPictures: true, safety: true, watermark: true },
   docx: { paper: 'a4', autoPictures: true, safety: true, watermark: true },
 };
@@ -76,6 +78,21 @@ const EX_SCHEMA = {
     { k: 'safety', label: 'Safety instructions', need: 'safety' },
     { k: 'brandOutro', label: 'Closing', need: 'outro' },
     { k: 'watermark', label: 'Logo watermark', need: 'logo' },
+    { k: 'fast', label: 'Fast rendering' },
+    { k: 'sound', label: 'Add sound (Standard music)' },
+  ],
+  vr360: [
+    { k: 'res', label: 'Quality', seg: [['2880', '2880 × 1440'], ['3840', '3840 × 1920']] },
+    { k: 'fps', label: 'Frames per second', seg: [['24', '24'], ['30', '30']] },
+    { k: 'intro', label: 'Title card at the start' },
+    { k: 'captions', label: 'Step text beside the video' },
+    { k: 'pictures', label: 'Show marked-up pictures' },
+    { k: 'picDur', label: 'Seconds per picture', seg: [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], dep: 'pictures' },
+    { k: 'brandIntro', label: 'Brand intro', need: 'intro' },
+    { k: 'safety', label: 'Safety instructions', need: 'safety' },
+    { k: 'brandOutro', label: 'Closing', need: 'outro' },
+    { k: 'watermark', label: 'Logo watermark', need: 'logo' },
+    { k: 'model', label: '3D model on a turntable (if the guide has one)' },
     { k: 'fast', label: 'Fast rendering' },
     { k: 'sound', label: 'Add sound (Standard music)' },
   ],

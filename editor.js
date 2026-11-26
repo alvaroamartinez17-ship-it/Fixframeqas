@@ -43,6 +43,7 @@ async function openEditor(P, preUrls) {
   $('#ed-title').textContent = P.title || 'Untitled guide';
   fillGuideFields();
   renderHandover();
+  renderModelPanel();
   selectTab('steps');
   renderSources();
   renderSteps();
@@ -125,6 +126,7 @@ async function closeEditor(fromHistory) {
     if (first) P.cover = await PicThumbs.get(first.pictures[0]);
     else delete P.cover;
   } catch (e) { /* cover is optional */ }
+  ModelPanel.close();
   await saveNow();
   await gcPictures(P);
   const v = vid();

@@ -94,6 +94,7 @@ const Store = (() => {
       const keys = ['v:' + p.id];
       (p.videos || []).forEach((v) => { if (v && v.key) keys.push(v.key); });
       (p.picIds || []).forEach((id) => keys.push('p:' + id));
+      if (p.model && p.model.key) keys.push(p.model.key); // 3D model (model-3d.js)
       p.steps.forEach((s) => s.pictures.forEach((pic) => keys.push('p:' + pic.id)));
       await del('blobs', Array.from(new Set(keys)));
       await del('projects', [p.id]);

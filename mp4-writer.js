@@ -114,7 +114,8 @@ class Mp4Muxer {
         [0, 0, 0, 0, 0, 0], U16(1), U16(0), U16(0), U32(0), U32(0), U32(0),
         U16(this.w), U16(this.h), U32(0x00480000), U32(0x00480000), U32(0), U16(1),
         [8].concat(STR('Fixframe'), new Array(23).fill(0)), U16(0x18), U16(0xffff),
-        mp4box('avcC', this.desc), mp4box('pasp', U32(1), U32(1)));
+        mp4box('avcC', this.desc), mp4box('pasp', U32(1), U32(1)),
+        this.spherical ? sphericalV2() : []);
       const stbl = mp4box('stbl',
         mp4full('stsd', 0, 0, U32(1), avc1),
         mp4full('stts', 0, 0, U32(stts.length), stts.flatMap(([c, d]) => U32(c).concat(U32(d)))),
@@ -134,7 +135,7 @@ class Mp4Muxer {
       const edts = editStart ? mp4box('edts', mp4full('elst', 0, 0, U32(1), U32(movieDur), U32(editStart), U16(1), U16(0))) : [];
       const trak = mp4box('trak',
         mp4full('tkhd', 0, 3, U32(0), U32(0), U32(1), U32(0), U32(movieDur), U32(0), U32(0), U16(0), U16(0), U16(0), U16(0), MATRIX, U32(this.w * 65536), U32(this.h * 65536)),
-        edts, mdia);
+        this.spherical ? sphericalV1() : [], edts, mdia);
       const mvhd = mp4full('mvhd', 0, 0, U32(0), U32(0), U32(1000), U32(movieDur), U32(0x00010000), U16(0x0100), U16(0), U32(0), U32(0), MATRIX, new Array(24).fill(0), U32(2));
       return mp4box('moov', mvhd, trak);
     };
@@ -147,6 +148,24 @@ class Mp4Muxer {
     const mdatHead = catBytes([U32(dataLen + 8), STR('mdat')]);
     return new Blob([ftyp, moov, mdatHead].concat(this.samples.map((s) => s.data)), { type: 'video/mp4' });
   }
+}
+
+/* 360° marker for VR videos (vr-export.js): YouTube, Vimeo and headset players read it.
+   V2: st3d (mono) + sv3d (equirectangular) inside the video sample entry. V1: the XML "uuid" box in the track. */
+function sphericalV2() {
+  return catBytes([
+    mp4full('st3d', 0, 0, [0]),
+    mp4box('sv3d', mp4full('svhd', 0, 0, STR('Fixframe'), [0]),
+      mp4box('proj', mp4full('prhd', 0, 0, U32(0), U32(0), U32(0)), mp4full('equi', 0, 0, U32(0), U32(0), U32(0), U32(0)))),
+  ]);
+}
+function sphericalV1() {
+  const uuid = [0xff, 0xcc, 0x82, 0x63, 0xf8, 0x55, 0x4a, 0x93, 0x88, 0x14, 0x58, 0x7a, 0x02, 0x52, 0x1f, 0xdd];
+  const xml = '<?xml version="1.0"?><rdf:SphericalVideo xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+    + 'xmlns:GSpherical="http://ns.google.com/videos/1.0/spherical/"><GSpherical:Spherical>true</GSpherical:Spherical>'
+    + '<GSpherical:Stitched>true</GSpherical:Stitched><GSpherical:StitchingSoftware>Fixframe</GSpherical:StitchingSoftware>'
+    + '<GSpherical:ProjectionType>equirectangular</GSpherical:ProjectionType></rdf:SphericalVideo>';
+  return mp4box('uuid', uuid, STR(xml));
 }
 
 const Mp4Enc = {
@@ -167,6 +186,7 @@ class Mp4Sink {
   constructor(cfg) { this.cfg = cfg; this.err = null; }
   async init(W, H, fps) {
     this.mux = new Mp4Muxer(W, H, fps);
+    this.mux.spherical = !!this.spherical;
     this.enc = new VideoEncoder({
       output: (chunk, meta) => { try { this.mux.add(chunk, meta); } catch (e) { this.err = e; } },
       error: (e) => { this.err = e; },

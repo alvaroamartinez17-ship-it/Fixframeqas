@@ -81,6 +81,8 @@ Everything else, with how safe it is to touch:
 | `export-font.js`, `pdf-font-metrics.js` | Fonts inside PDF and Word files. | Engine |
 | `storage.js` | Saves guides on the device. Changes can lose people's guides. | Engine |
 | `updates.js` | Offline copy and *Check for updates*. | Engine |
+| `model-3d.js` | 3D model (STL): reading the file, the preview under Guide info, drawing it in VR mode. Texts in `MODEL_TEXT`, colour `MODEL_COLOR`. | Medium |
+| `vr-export.js` | Export → VR video (360°): the room around the normal export video, rendered as a 360° picture. Texts in `VR360_TEXT`, sizes in `VR360_LAYOUT`. | Medium |
 | `vr-mode.js` | VR mode: the virtual room, the three ways to watch (look around, VR viewer, headset). Texts in `VR_TEXT`, distances in `VR_LAYOUT`. | Medium |
 
 Every code file starts with a box that says the same in a few lines: what it does, what you might change, and how

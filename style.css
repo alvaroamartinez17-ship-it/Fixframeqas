@@ -629,3 +629,20 @@ html.vr-on, html.vr-on body { overflow: hidden; }
 }
 @media (max-width: 420px) { .vr-chip { padding: 0 10px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .vr-hint { transition: none; } }
+
+/* ---------- 3D model (model-3d.js) ---------- */
+.model3d { display: grid; gap: 10px; margin-top: 22px; }
+.model3d .btn { justify-self: start; }
+.model-stage {
+  position: relative; height: 240px; border-radius: 14px; border: 1px solid var(--hair);
+  background: radial-gradient(circle at 50% 60%, var(--panel-3), var(--panel) 70%); overflow: hidden;
+}
+.model-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.model-up { position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 7px; background: var(--scrim); color: var(--ink-2); font-size: 12px; font-weight: 650; pointer-events: none; }
+.model-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vr-model { display: inline-flex; align-items: center; gap: 6px; }
+.vr-model svg { width: 18px; height: 18px; }
+.vr-layer.model-focus .vr-model { background: var(--marker); color: var(--marker-ink); }
+
+/* the VR video format spans the full row, like Video (MP4), so PDF and Word stay side by side */
+.fmt[data-fmt="vr360"] { grid-column: 1 / -1; }
