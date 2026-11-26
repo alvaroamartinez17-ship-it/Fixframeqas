@@ -1,4 +1,4 @@
-# Fixframe – repair guides from video (version 2.4.0)
+# Fixframe – repair guides from video (version 2.5.0)
 
 Fixframe turns repair videos into a step-by-step guide, right on the phone or laptop:
 
@@ -118,6 +118,12 @@ turned videos play exactly as in the player.
   grip: previous step.
 - iPhone asks once for permission to use motion. **Leave VR** with the × at the top left, or Esc on a laptop.
 
+**Camera** (top bar) shows the phone's back camera live on a screen low in front of you, below the step text, like
+looking down at your hands on a workbench. With the phone in a VR viewer you can then see the machine and your hands
+while the guide plays. The picture is only shown, never recorded, saved or sent; the camera switches off when you tap
+**Camera** again or leave VR. The browser asks once for permission. Headset browsers (e.g. Meta Quest) usually do not
+give websites a camera, so there the button reports that no camera was found.
+
 If the guide has a 3D model (see below), it stands on a turntable to the right, below the screen, and turns
 slowly. The **3D model** button at the top brings it up close (the rest of the room dims); drag to turn it, tap
 **3D model** again to put it back.
@@ -150,6 +156,11 @@ phones stay smooth; the file itself is kept as it is.
 
 The STL file is kept in this browser's storage with the guide, like the videos, and is deleted with the guide. It is
 not part of edit files: send it along like the videos and add it again on the other device.
+
+## Changes in 2.5.0
+
+- New: Camera button in VR mode: the live back camera on a screen inside VR (only shown, never recorded or sent).
+- On narrow phones the VR buttons Camera and 3D model show only their icons, so all buttons fit.
 
 ## Changes in 2.4.0
 

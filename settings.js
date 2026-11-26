@@ -10,7 +10,7 @@
 /* ---- Version ---------------------------------------------------------------------------------------------------
    Shown in Settings. Raise it with every change you publish, AND write the same number in sw.js (line 2),
    otherwise phones and laptops will not see the change when you tap "Check for updates". */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 
 /* ---- Fixed texts -----------------------------------------------------------------------------------------------
    privacy:  shown on the start screen and under Settings → Privacy. Keep it true: it describes what the app does.

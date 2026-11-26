@@ -1,4 +1,4 @@
-# Fixframe 2.4.0 – notes for a security review
+# Fixframe 2.5.0 – notes for a security review
 
 **Claim to check:** Fixframe processes everything on the device. Videos, pictures, texts and exports never leave the
 device unless the user saves or shares a file. After installation the app makes no network requests of its own
@@ -56,6 +56,9 @@ Versions before 2.0 kept invitation data under `cfg:access`; 2.0 deletes it at s
 ## 4. Device permissions
 
 None are requested when the app starts: no camera, microphone, location, notifications, contacts or clipboard.
+**Camera (only in VR mode, only after the user taps Camera):** `vr-mode.js` asks for the back camera
+(`getUserMedia`, video only, no microphone) and draws the live picture on a screen inside VR. Frames are only drawn:
+not recorded, stored or sent. The camera is stopped when the user taps Camera again or leaves VR mode.
 **VR mode** (`vr-mode.js`, only after the user taps **VR**) reads the motion sensors (`deviceorientation`; iPhone shows its
 own permission prompt) and, in the Headset mode, starts a WebXR session. Both stay on the device; VR mode makes no network
 requests and draws only the guide's own video and pictures. It may also ask for fullscreen and a landscape lock.

@@ -36,6 +36,12 @@ const VR_TEXT = {
   model: '3D model',
   modelLabel: 'Show the 3D model up close',
   hintModel: 'Drag to turn the model. Tap 3D model again to go back.',
+  camera: 'Camera',
+  cameraLabel: 'Show the back camera inside VR',
+  hintCamera: 'The camera picture is below the screen: look down to see your hands.',
+  cameraDenied: 'Fixframe may not use the camera. Allow camera access for this site in the browser settings, then try again.',
+  cameraMissing: 'No camera found on this device.',
+  cameraFailed: 'The camera did not start',
 };
 
 const VR_LAYOUT = {
@@ -49,6 +55,10 @@ const VR_LAYOUT = {
   modelDist: 1.45,
   modelSize: 0.55, // largest side of the model on the turntable, metres
   modelFloor: -0.8, // top of the turntable, below eye level
+  camDist: 1.3, // the live camera screen: low in front of you, like looking down at your hands
+  camX: -0.15, // a little to the left, clear of the 3D model's turntable
+  camY: -1.0,
+  camWidth: 1.0, // metres
 };
 
 /* ---------- small math (column-major 4×4 matrices, quaternions [x, y, z, w]) ---------- */
@@ -131,6 +141,7 @@ const VR = {
     this.open = false;
     cancelAnimationFrame(this.raf);
     this.disableGyro();
+    this.stopCamera();
     if (this.layer) this.layer.remove();
     this.layer = null;
     document.documentElement.classList.remove('vr-on');
@@ -192,13 +203,16 @@ const VR = {
     this.modelBtn = btn('vr-chip vr-model', VR_TEXT.modelLabel, 'cube', () => this.toggleFocus(), VR_TEXT.model);
     this.modelBtn.hidden = true;
     this.modelBtn.setAttribute('aria-pressed', 'false');
+    this.camBtn = btn('vr-chip vr-cam', VR_TEXT.cameraLabel, 'camera', () => this.toggleCamera(), VR_TEXT.camera);
+    this.camBtn.setAttribute('aria-pressed', 'false');
+    this.camBtn.hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     this.playBtn = btn('vr-round vr-play', VR_TEXT.pause, 'pause', () => this.togglePlay());
     this.layer = h('div', { class: 'vr-layer', role: 'dialog', 'aria-label': 'VR' },
       this.canvas,
       h('div', { class: 'vr-top' },
         btn('vr-round', VR_TEXT.exit, 'x', () => this.close()),
         this.title,
-        h('div', { class: 'vr-modes', role: 'group' }, this.modelBtn, this.modeBtns.look, this.modeBtns.viewer, this.modeBtns.headset)),
+        h('div', { class: 'vr-modes', role: 'group' }, this.camBtn, this.modelBtn, this.modeBtns.look, this.modeBtns.viewer, this.modeBtns.headset)),
       h('div', { class: 'vr-bottom' },
         btn('vr-round', VR_TEXT.back, 'prevf', () => this.step(-1)),
         this.playBtn,
@@ -472,6 +486,59 @@ const VR = {
     return c;
   },
 
+  /* ----- the live back camera on a screen inside VR (only on this device; nothing is recorded or sent) ----- */
+  async toggleCamera() {
+    if (this.cam) { this.stopCamera(); return; }
+    this.camBtn.disabled = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      if (!this.open) { stream.getTracks().forEach((t) => t.stop()); return; }
+      const v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.srcObject = stream;
+      await v.play().catch(() => {});
+      this.cam = { stream, v, mesh: null, key: '' };
+      this.tex.cam = this.tex.cam || this.newTex();
+      this.camBtn.setAttribute('aria-pressed', 'true');
+      this.layer.classList.add('camera-on');
+      if (!this.gyro) this.pitch = -26 * VR_DEG; // look down at it
+      this.showHint(VR_TEXT.hintCamera, 3500);
+    } catch (e) {
+      const name = e && e.name;
+      toast(name === 'NotAllowedError' || name === 'SecurityError' ? VR_TEXT.cameraDenied : name === 'NotFoundError' || name === 'OverconstrainedError' ? VR_TEXT.cameraMissing : `${VR_TEXT.cameraFailed}: ${(e && e.message) || e}`, 'err', 6000);
+    } finally {
+      if (this.camBtn) this.camBtn.disabled = false;
+    }
+  },
+  stopCamera() {
+    if (!this.cam) return;
+    this.cam.stream.getTracks().forEach((t) => t.stop());
+    this.cam.v.srcObject = null;
+    this.cam = null;
+    if (this.camBtn) this.camBtn.setAttribute('aria-pressed', 'false');
+    if (this.layer) this.layer.classList.remove('camera-on');
+    if (!this.gyro && this.pitch < -20 * VR_DEG) this.pitch = 0;
+  },
+  /* The camera screen faces your eyes, tilted like a tablet lying on a desk in front of you. */
+  updateCamera() {
+    const c = this.cam;
+    if (!c || c.v.readyState < 2 || !c.v.videoWidth) return;
+    const key = `${c.v.videoWidth}x${c.v.videoHeight}`;
+    if (key !== c.key) {
+      c.key = key;
+      const L = VR_LAYOUT;
+      const hw = L.camWidth / 2;
+      const hh = hw * (c.v.videoHeight / c.v.videoWidth);
+      const centre = [L.camX, L.camY, -L.camDist];
+      const d = VRM.norm(centre);
+      const r = VRM.norm(VRM.cross(d, [0, 1, 0]));
+      c.mesh = this.quad(centre, r, VRM.cross(r, d), hw, hh);
+    }
+    try { this.upload(this.tex.cam, c.v); } catch (e) { /* frame not ready */ }
+  },
+
   /* The turntable under the 3D model. */
   discCanvas() {
     const c = makeCanvas(512, 512);
@@ -688,6 +755,7 @@ const VR = {
 
   update() {
     const v = vid();
+    this.updateCamera();
     const target = this.focus ? 1 : 0;
     this.focusAmt = (this.focusAmt || 0) + (target - (this.focusAmt || 0)) * 0.12;
     if (Math.abs(this.focusAmt - target) < 0.002) this.focusAmt = target;
@@ -751,6 +819,7 @@ const VR = {
     if (this.stepMesh) this.drawMesh(this.stepMesh, this.tex.step, mvp, dim);
     if (this.listMesh) this.drawMesh(this.listMesh, this.tex.list, mvp, dim);
     for (const p of this.pics) this.drawMesh(p.mesh, p.tex, mvp, dim);
+    if (this.cam && this.cam.mesh) this.drawMesh(this.cam.mesh, this.tex.cam, mvp);
     this.drawModel(mvp);
   },
 

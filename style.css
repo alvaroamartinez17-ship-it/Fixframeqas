@@ -646,3 +646,8 @@ html.vr-on, html.vr-on body { overflow: hidden; }
 
 /* the VR video format spans the full row, like Video (MP4), so PDF and Word stay side by side */
 .fmt[data-fmt="vr360"] { grid-column: 1 / -1; }
+.vr-cam { display: inline-flex; align-items: center; gap: 6px; }
+.vr-cam svg { width: 18px; height: 18px; }
+.vr-layer.camera-on .vr-cam { background: var(--marker); color: var(--marker-ink); }
+/* narrow phones: Camera and 3D model show only their icons, so the view buttons fit */
+@media (max-width: 480px) { .vr-cam, .vr-model { font-size: 0; gap: 0; padding: 0 11px; } }
